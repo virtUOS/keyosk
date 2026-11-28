@@ -47,7 +47,7 @@ can therefore spend more than 5 in a day by regenerating their key, but never
 more than 50 in a month. Treat the shorter windows as a guard that protects
 users against runaway spend, such as a script stuck in a loop, not as a cap on
 what a person may spend; put that cap in the widest window. The dashboard and
-the profile help mark the shorter windows as "per key".
+the account settings mark the shorter windows as "per key".
 
 LiteLLM leaves no better option. An internal user holds a single window: it
 accepts `budget_limits` and drops them. The spend counted in a key's window

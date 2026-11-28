@@ -101,14 +101,11 @@ type dashboardData struct {
 	ExtendUntil   time.Time
 	ExpiresInDays int
 	ExpiryUrgent  bool
-	ProfileName   string
-	// ProfileNotice is the whole deadline sentence, empty when the assignment
-	// is permanent. Built in the handler rather than the template because what
-	// it says depends on what the administrator chose to happen next, and a
-	// notice promising the standard limits would be wrong for a user whose key
-	// is about to be deleted instead.
-	ProfileNotice string
-	Quotas        []quotaLine
+	// KeyRevokeNotice warns that the key is deleted when the user's profile
+	// ends, empty otherwise. The profile itself, its deadline and its limits
+	// are on the account settings; this one outcome is repeated here, beside
+	// the key it takes away.
+	KeyRevokeNotice string
 	// BudgetUnit labels every spend figure on the page, so a deployment that
 	// bills in credits rather than dollars reads correctly.
 	BudgetUnit string
@@ -193,8 +190,8 @@ func (u *UI) Dashboard(w http.ResponseWriter, r *http.Request) {
 
 	lang := i18n.FromRequest(r)
 
-	// The dashboard advertises the extend duration and the fair-use quota, both
-	// of which come from the user's profile rather than the server default.
+	// The dashboard advertises the extend duration and the models, both of
+	// which come from the user's profile rather than the server default.
 	// The page only reads. Limits reach the gateway when a key is created and
 	// through the limit sync after an admin change, never from a page view.
 	profile, err := u.resolveProfile(r, su.User)
@@ -202,10 +199,6 @@ func (u *UI) Dashboard(w http.ResponseWriter, r *http.Request) {
 	if profileErr {
 		slog.Error("dashboard: resolve profile", "err", err)
 	}
-
-	// A deadline that has passed but that the expiry job has not handled yet:
-	// the page says the change is coming rather than showing a past date.
-	expiryPending := su.User.ProfileExpiresAt != nil && !su.User.ProfileExpiresAt.After(time.Now())
 
 	// Every read from the gateway on this page shares one deadline. The reads
 	// run side by side, so each has all of it: a model list that hangs does
@@ -246,7 +239,10 @@ func (u *UI) Dashboard(w http.ResponseWriter, r *http.Request) {
 	// appears in the URL; the query string carries only an opaque token.
 	newKey := u.flash.Take(su.User.ID, r.URL.Query().Get("k"))
 
-	profileNotice := u.profileNotice(r.Context(), su.User, lang, expiryPending)
+	revokeNotice := ""
+	if apiKey != nil {
+		revokeNotice = keyRevokeNotice(su.User, lang)
+	}
 
 	// A key the gateway does not have is marked, and the page says it does not
 	// work and offers a new one. The limit sync unmarks it if it returns and
@@ -272,9 +268,7 @@ func (u *UI) Dashboard(w http.ResponseWriter, r *http.Request) {
 		ExtendUntil:     extendUntil,
 		ExpiresInDays:   daysUntilExpiry(apiKey),
 		ExpiryUrgent:    isExpiryUrgent(apiKey) && !keyMissing,
-		ProfileName:     profileName(profile),
-		ProfileNotice:   profileNotice,
-		Quotas:          profileQuotaLines(profile, lang, u.cfg.BudgetUnit),
+		KeyRevokeNotice: revokeNotice,
 		BudgetUnit:      u.cfg.BudgetUnit,
 		SuccessorURL:    u.cfg.SuccessorURL,
 		PrivacyNotice:   hasPrivacyNotice(u.cfg),
@@ -1006,6 +1000,26 @@ func (u *UI) quotaWindows(ctx context.Context, ref, ownerID string, lang i18n.La
 	return out, nil
 }
 
+// profileOverdue reports a deadline that has passed but that the expiry job
+// has not handled yet: the pages say the change is coming rather than showing
+// a past date as still ahead.
+func profileOverdue(user *database.User) bool {
+	return user.ProfileExpiresAt != nil && !user.ProfileExpiresAt.After(time.Now())
+}
+
+// keyRevokeNotice is the dashboard's warning that the user's key is deleted
+// when their profile ends, empty when it is not.
+func keyRevokeNotice(user *database.User, lang i18n.Lang) string {
+	if user.ProfileExpiresAt == nil || !user.RevokeKeyAtExpiry {
+		return ""
+	}
+	key := "dash.key.revoke"
+	if profileOverdue(user) {
+		key = "dash.key.revoke.overdue"
+	}
+	return fmt.Sprintf(i18n.T(lang, key), user.ProfileExpiresAt.Format("2006-01-02"))
+}
+
 // profileNotice is the sentence telling a user their assignment ends, and what
 // happens when it does.
 //
@@ -1019,13 +1033,13 @@ func (u *UI) quotaWindows(ctx context.Context, ref, ownerID string, lang i18n.La
 // until" a date already gone contradicts the page it sits on.
 //
 // Returns empty for a permanent assignment, which is almost every user.
-func (u *UI) profileNotice(ctx context.Context, user *database.User, lang i18n.Lang, overdue bool) string {
+func (u *UI) profileNotice(ctx context.Context, user *database.User, lang i18n.Lang) string {
 	if user.ProfileExpiresAt == nil {
 		return ""
 	}
 	date := user.ProfileExpiresAt.Format("2006-01-02")
 
-	if overdue {
+	if profileOverdue(user) {
 		return fmt.Sprintf(i18n.T(lang, "dash.profile.overdue"), date)
 	}
 	if user.RevokeKeyAtExpiry {
@@ -1042,7 +1056,7 @@ func (u *UI) profileNotice(ctx context.Context, user *database.User, lang i18n.L
 		// is routine.
 		dest, err := u.store.GetProfile(ctx, *user.ProfileAfterExpiry)
 		if err != nil {
-			slog.Error("dashboard: load post-expiry profile",
+			slog.Error("account: load post-expiry profile",
 				"profile_id", *user.ProfileAfterExpiry, "err", err)
 		}
 		if err == nil && dest != nil {

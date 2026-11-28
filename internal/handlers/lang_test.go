@@ -32,18 +32,18 @@ func renderDashboard(t *testing.T, lang i18n.Lang) string {
 // The same page must render in either language.
 func TestDashboardRendersBothLanguages(t *testing.T) {
 	de := renderDashboard(t, i18n.DE)
-	if !strings.Contains(de, "Ihr Konto") {
+	if !strings.Contains(de, "Schlüssel verwenden") {
 		t.Error("German dashboard missing translated heading")
 	}
-	if strings.Contains(de, "Your account") {
+	if strings.Contains(de, "Using your key") {
 		t.Error("German dashboard still shows English")
 	}
 
 	en := renderDashboard(t, i18n.EN)
-	if !strings.Contains(en, "Your account") {
+	if !strings.Contains(en, "Using your key") {
 		t.Error("English dashboard missing heading")
 	}
-	if strings.Contains(en, "Ihr Konto") {
+	if strings.Contains(en, "Schlüssel verwenden") {
 		t.Error("English dashboard shows German")
 	}
 }
