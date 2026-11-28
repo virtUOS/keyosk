@@ -36,17 +36,18 @@ var messages = map[string]map[Lang]string{
 	"about.go":       {DE: "Go-Version", EN: "Go version"},
 
 	// ── Account settings ────────────────────────────────────────────────
-	"account.title":      {DE: "Kontoeinstellungen", EN: "Account settings"},
-	"account.username":   {DE: "Benutzername", EN: "Username"},
-	"account.id":         {DE: "Benutzer-ID", EN: "User ID"},
-	"account.subject":    {DE: "OIDC-Subject", EN: "OIDC subject"},
-	"account.appearance": {DE: "Darstellung", EN: "Appearance"},
-	"account.theme":      {DE: "Farbschema", EN: "Theme"},
-	"account.browser":    {DE: "Wie im Browser", EN: "Browser setting"},
-	"account.light":      {DE: "Hell", EN: "Light"},
-	"account.dark":       {DE: "Dunkel", EN: "Dark"},
-	"account.save":       {DE: "Speichern", EN: "Save"},
-	"account.saved":      {DE: "Ihre Einstellungen wurden gespeichert.", EN: "Your settings have been saved."},
+	"account.title":         {DE: "Kontoeinstellungen", EN: "Account settings"},
+	"account.username":      {DE: "Benutzername", EN: "Username"},
+	"account.id":            {DE: "Benutzer-ID", EN: "User ID"},
+	"account.subject":       {DE: "OIDC-Subject", EN: "OIDC subject"},
+	"account.error.profile": {DE: "Ihr Profil konnte gerade nicht geladen werden. Bitte laden Sie die Seite später neu.", EN: "Your profile could not be loaded just now. Please reload the page later."},
+	"account.appearance":    {DE: "Darstellung", EN: "Appearance"},
+	"account.theme":         {DE: "Farbschema", EN: "Theme"},
+	"account.browser":       {DE: "Wie im Browser", EN: "Browser setting"},
+	"account.light":         {DE: "Hell", EN: "Light"},
+	"account.dark":          {DE: "Dunkel", EN: "Dark"},
+	"account.save":          {DE: "Speichern", EN: "Save"},
+	"account.saved":         {DE: "Ihre Einstellungen wurden gespeichert.", EN: "Your settings have been saved."},
 
 	// ── Dashboard ───────────────────────────────────────────────────────
 	"dash.intro.title":     {DE: "Worum geht es?", EN: "What is this?"},
@@ -54,11 +55,10 @@ var messages = map[string]map[Lang]string{
 	"dash.intro.usage":     {DE: "Das Gateway ist OpenAI-kompatibel, die meisten KI-Werkzeuge funktionieren also damit: Tragen Sie die Basis-URL und Ihren Schlüssel ein. Welche Modelle Sie nutzen können und in welchem Umfang, hängt von Ihrem Profil ab. Ihr Schlüssel ist persönlich; bitte geben Sie ihn nicht weiter.", EN: "The gateway speaks the OpenAI API, so most AI tools work with it: enter the base URL and your key. Which models you can use, and how much, depends on your profile. Your key is personal; please do not share it."},
 	"dash.successor.title": {DE: "Dieses Portal wird eingestellt.", EN: "This portal is being retired."},
 	"dash.successor.body":  {DE: "Bitte erzeugen Sie Ihren Schlüssel im neuen Portal:", EN: "Please create your key on the new portal:"},
-	"dash.account":         {DE: "Ihr Konto", EN: "Your account"},
 
 	// Shown instead of silently falling back when part of the page could not
 	// be loaded.
-	"dash.error.profile": {DE: "Ihr Profil konnte gerade nicht geladen werden. Ihre Limits, die verfügbaren Modelle und das Verlängerungsdatum werden deshalb nicht angezeigt. Bitte laden Sie die Seite später neu.", EN: "Your profile could not be loaded just now, so your limits, the models you can use and the extension date are not shown. Please reload the page later."},
+	"dash.error.profile": {DE: "Ihr Profil konnte gerade nicht geladen werden. Die verfügbaren Modelle und das Verlängerungsdatum werden deshalb nicht angezeigt. Bitte laden Sie die Seite später neu.", EN: "Your profile could not be loaded just now, so the models you can use and the extension date are not shown. Please reload the page later."},
 	"dash.error.key":     {DE: "Ihr API-Schlüssel konnte gerade nicht geladen werden. Bitte laden Sie die Seite später neu.", EN: "Your API key could not be loaded just now. Please reload the page later."},
 	"dash.key.missing":   {DE: "Das Gateway kennt Ihren API-Schlüssel nicht mehr, er funktioniert deshalb derzeit nicht. Taucht er nicht wieder auf, wird er bald entfernt. Sie können jederzeit einen neuen erstellen.", EN: "The gateway no longer recognises your API key, so it does not work for now. If it does not reappear, it will be removed soon. You can generate a new one at any time."},
 	"dash.error.usage":   {DE: "Ein Teil Ihrer Verbrauchsdaten konnte gerade nicht abgerufen werden. Die Angaben unten sind daher möglicherweise unvollständig.", EN: "Some of your usage data could not be retrieved just now, so the figures below may be incomplete."},
@@ -74,10 +74,14 @@ var messages = map[string]map[Lang]string{
 	"dash.profile.until.profile": {DE: "Dieses Profil gilt bis zum %s. Danach wechseln Sie auf das Profil „%s“.", EN: "This profile applies until %s. You then move to the %q profile."},
 	"dash.profile.until.revoke":  {DE: "Dieses Profil gilt bis zum %s. Danach wird Ihr Schlüssel gelöscht; ein neuer lässt sich jederzeit erzeugen.", EN: "This profile applies until %s. Your key is deleted afterwards; you can generate a new one at any time."},
 	"dash.profile.overdue":       {DE: "Dieses Profil galt bis zum %s. Die Umstellung erfolgt in Kürze automatisch.", EN: "This profile applied until %s. The change happens automatically, shortly."},
-	"dash.usagelimit":            {DE: "Nutzungslimit", EN: "Usage limit"},
-	"dash.usagelimit.note":       {DE: "Anfragen schlagen fehl, sobald das Limit erreicht ist, und funktionieren nach dem nächsten Zurücksetzen automatisch wieder (UTC: täglich um Mitternacht, wöchentlich am Montag, monatlich am Ersten).", EN: "Requests fail once the limit is reached and resume automatically at the next reset (UTC boundaries: daily at midnight UTC, weekly on Monday, monthly on the 1st)."},
-	"dash.usagelimit.help":       {DE: "Ihr Kontingent zur fairen Nutzung. Anfragen schlagen fehl, sobald es aufgebraucht ist, und funktionieren nach dem nächsten Zurücksetzen automatisch wieder. Die Zurücksetzung erfolgt zu UTC-Zeiten. Mit „pro Schlüssel“ markierte Fenster zählen für jeden Schlüssel einzeln und beginnen mit einem neu erzeugten Schlüssel von vorn. Wird eine Anfrage abgelehnt, obwohl das Kontingent nicht aufgebraucht ist, lief wahrscheinlich noch eine andere Anfrage von Ihnen: Das Gateway hält deren höchstmögliche Kosten zurück, bis sie beantwortet ist. Mit max_tokens bleibt dieser Betrag klein.", EN: "Your fair-use allowance. Requests stop working once it is used up and start again automatically at the next reset. Resets happen on UTC boundaries. Windows marked \"per key\" count each key on its own and start over when you generate a new key. If a request is refused while the allowance is not used up, another request of yours was probably still running: the gateway sets its worst-case cost aside until it is answered. Sending max_tokens keeps that amount small."},
-	"dash.quota.note":            {DE: "Anfragen schlagen fehl, sobald das Limit erreicht ist, und funktionieren beim nächsten Zurücksetzen automatisch wieder (UTC: täglich um Mitternacht UTC, wöchentlich montags, monatlich am 1.).", EN: "Requests fail once the limit is reached and resume automatically at the next reset (UTC boundaries: daily at midnight UTC, weekly on Monday, monthly on the 1st)."},
+	// The dashboard's own warning that the key goes when the profile ends. The
+	// account settings say the same in the profile's terms, but only the
+	// dashboard is where a user looks at their key.
+	"dash.key.revoke":         {DE: "Ihr Profil endet am %s, danach wird Ihr Schlüssel gelöscht. Ein neuer lässt sich jederzeit erzeugen.", EN: "Your profile ends on %s, and your key is deleted then. You can generate a new one at any time."},
+	"dash.key.revoke.overdue": {DE: "Ihr Profil endete am %s. Ihr Schlüssel wird in Kürze automatisch gelöscht; ein neuer lässt sich jederzeit erzeugen.", EN: "Your profile ended on %s. Your key is deleted automatically, shortly; you can generate a new one at any time."},
+	"dash.usagelimit":         {DE: "Nutzungslimit", EN: "Usage limit"},
+	"dash.usagelimit.help":    {DE: "Ihr Kontingent zur fairen Nutzung. Anfragen schlagen fehl, sobald es aufgebraucht ist, und funktionieren nach dem nächsten Zurücksetzen automatisch wieder. Die Zurücksetzung erfolgt zu UTC-Zeiten. Mit „pro Schlüssel“ markierte Fenster zählen für jeden Schlüssel einzeln und beginnen mit einem neu erzeugten Schlüssel von vorn. Wird eine Anfrage abgelehnt, obwohl das Kontingent nicht aufgebraucht ist, lief wahrscheinlich noch eine andere Anfrage von Ihnen: Das Gateway hält deren höchstmögliche Kosten zurück, bis sie beantwortet ist. Mit max_tokens bleibt dieser Betrag klein.", EN: "Your fair-use allowance. Requests stop working once it is used up and start again automatically at the next reset. Resets happen on UTC boundaries. Windows marked \"per key\" count each key on its own and start over when you generate a new key. If a request is refused while the allowance is not used up, another request of yours was probably still running: the gateway sets its worst-case cost aside until it is answered. Sending max_tokens keeps that amount small."},
+	"dash.quota.note":         {DE: "Anfragen schlagen fehl, sobald das Limit erreicht ist, und funktionieren beim nächsten Zurücksetzen automatisch wieder (UTC: täglich um Mitternacht UTC, wöchentlich montags, monatlich am 1.).", EN: "Requests fail once the limit is reached and resume automatically at the next reset (UTC boundaries: daily at midnight UTC, weekly on Monday, monthly on the 1st)."},
 
 	"dash.apikey":       {DE: "API-Schlüssel", EN: "API key"},
 	"dash.key":          {DE: "Schlüssel", EN: "Key"},

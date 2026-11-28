@@ -37,6 +37,20 @@ type accountData struct {
 	LangPref i18n.Lang
 	// Saved confirms the settings just stored.
 	Saved bool
+
+	// ProfileName, ProfileNotice and Quotas describe the user's profile: what
+	// they may use, and until when. ProfileError reports that it could not be
+	// loaded, which the page says rather than showing the default's limits as
+	// if they were this user's.
+	ProfileName string
+	// ProfileNotice is the whole deadline sentence, empty when the assignment
+	// is permanent. Built in the handler rather than the template because what
+	// it says depends on what the administrator chose to happen next, and a
+	// notice promising the standard limits would be wrong for a user whose key
+	// is about to be deleted instead.
+	ProfileNotice string
+	Quotas        []quotaLine
+	ProfileError  bool
 }
 
 // langPref is the language chosen in the settings, empty for none.
@@ -50,15 +64,21 @@ func langPref(r *http.Request) i18n.Lang {
 }
 
 // Account renders the account settings: who the portal knows the user as,
-// and the appearance choices.
+// their profile with its limits, and the appearance choices.
 func (u *UI) Account(w http.ResponseWriter, r *http.Request) {
 	su, err := u.requireSession(r)
 	if err != nil {
 		http.Redirect(w, r, "/login", http.StatusFound)
 		return
 	}
+	lang := i18n.FromRequest(r)
+	profile, err := u.resolveProfile(r, su.User)
+	profileErr := err != nil
+	if profileErr {
+		slog.Error("account: resolve profile", "err", err)
+	}
 	if err := u.accountTmpl.Execute(w, accountData{
-		Lang:          i18n.FromRequest(r),
+		Lang:          lang,
 		Theme:         ThemeFromRequest(r),
 		Path:          r.URL.Path,
 		CSRFToken:     u.csrf.Token(w, r),
@@ -70,6 +90,10 @@ func (u *UI) Account(w http.ResponseWriter, r *http.Request) {
 		Themes:        Themes[1:],
 		LangPref:      langPref(r),
 		Saved:         r.URL.Query().Get("saved") == "1",
+		ProfileName:   profileName(profile),
+		ProfileNotice: u.profileNotice(r.Context(), su.User, lang),
+		Quotas:        profileQuotaLines(profile, lang, u.cfg.BudgetUnit),
+		ProfileError:  profileErr,
 	}); err != nil {
 		slog.Error("account template", "err", err)
 	}

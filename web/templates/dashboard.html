@@ -40,37 +40,17 @@
   </div>
 
   <div class="card">
-    <h2>{{T .Lang "dash.account"}}</h2>
-    {{if .ProfileError}}
-    <div class="alert alert-danger" style="margin-bottom:1rem">{{T .Lang "dash.error.profile"}}</div>
-    {{end}}
-    <dl class="info-grid">
-      <dt>{{T .Lang "dash.name"}}</dt>  <dd>{{.User.Name}}</dd>
-      <dt>{{T .Lang "dash.email"}}</dt> <dd>{{.User.Email}}</dd>
-      {{if .ProfileName}}<dt>{{T .Lang "dash.profile"}} <button type="button" class="help" data-help="{{T .Lang "dash.profile.help"}}">?</button></dt> <dd>{{.ProfileName}}
-        {{if .ProfileNotice}}
-        <p class="text-muted" style="font-size:.85rem;margin-top:.25rem">{{.ProfileNotice}}</p>
-        {{end}}
-      </dd>{{end}}
-      {{if .Quotas}}
-      <dt>{{T .Lang "dash.usagelimit"}} <button type="button" class="help" data-help="{{T .Lang "dash.usagelimit.help"}}">?</button></dt>
-      <dd>
-        {{range $i, $q := .Quotas}}{{if $i}}<br>{{end}}{{$q.Budget}} {{$q.Period}}{{if $q.PerKey}} <span class="text-muted">({{T $.Lang "dash.quota.perkey"}})</span>{{end}}{{end}}
-      </dd>
-      {{end}}
-    </dl>
-    {{if .Quotas}}
-    <p class="text-muted" style="margin-top:.75rem;font-size:.85rem">
-      {{T .Lang "dash.usagelimit.note"}}
-    </p>
-    <p class="text-muted" style="margin-top:.35rem;font-size:.85rem">
-      {{T .Lang "dash.quota.costnote"}}
-    </p>
-    {{end}}
-  </div>
-
-  <div class="card">
     <h2>{{T .Lang "dash.apikey"}}</h2>
+
+    {{/* The profile and its limits are on the account settings. Only what
+         changes what this card offers, or what happens to the key, is said
+         here. */}}
+    {{if .ProfileError}}
+    <div class="alert alert-danger" style="margin-bottom:1.25rem">{{T .Lang "dash.error.profile"}}</div>
+    {{end}}
+    {{if .KeyRevokeNotice}}
+    <div class="alert alert-warning" style="margin-bottom:1.25rem">{{.KeyRevokeNotice}}</div>
+    {{end}}
 
     {{if .APIKey}}
       {{if .KeyMissing}}
@@ -157,7 +137,7 @@
 
   {{if and .APIKey (not .KeyMissing)}}
   <div class="card">
-    <h2>{{T .Lang "dash.usagestats"}}</h2>
+    <h2>{{T .Lang "dash.usagestats"}} <button type="button" class="help" data-help="{{T .Lang "dash.usagelimit.help"}}">?</button></h2>
     {{if .Usage.Incomplete}}
     <div class="alert alert-warning" style="margin-bottom:1rem">{{T .Lang "dash.error.usage"}}</div>
     {{end}}
