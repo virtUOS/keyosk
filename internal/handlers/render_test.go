@@ -310,15 +310,71 @@ func TestDashboardTooltipsRender(t *testing.T) {
 		User:       &database.User{Name: "T", Email: "t@x.de"},
 		APIKey:     &database.APIKey{KeyPrefix: "sk-a", ExpiresAt: time.Now().Add(48 * time.Hour)},
 		APIBaseURL: "https://litellm.example.com/v1",
-		Quotas:     []quotaLine{{Budget: "$0.15", Period: "per day"}}, ProfileName: "students",
+		Models:     []string{"gpt-4o"},
 		BudgetUnit: "$",
 		CSRFToken:  "T",
+		// A limit, for the usage card's help, which is shown only with one.
+		Usage: usageReport{Windows: []quotaWindowView{
+			{Period: "24h", Label: "pro Tag", Used: 0.5, Limit: 1, Pct: 50},
+		}},
 	}); err != nil {
 		t.Fatal(err)
 	}
 	out := buf.String()
 	if n := strings.Count(out, `class="help"`); n < 4 {
 		t.Errorf("only %d tooltips rendered on the dashboard", n)
+	}
+	if strings.Contains(out, `data-help="ZgotmplZ`) {
+		t.Error("tooltip attribute was neutered by contextual escaping")
+	}
+}
+
+// The profile and its limits are on the account settings, with their help,
+// and the dashboard no longer repeats them.
+func TestAccountShowsTheProfile(t *testing.T) {
+	render := func(d accountData) string {
+		t.Helper()
+		var buf bytes.Buffer
+		if err := parseAccountTemplate().Execute(&buf, d); err != nil {
+			t.Fatal(err)
+		}
+		return html.UnescapeString(buf.String())
+	}
+	base := accountData{Lang: i18n.EN, User: &database.User{Name: "T", Email: "t@x.de"}, CSRFToken: "T"}
+
+	limited := base
+	limited.ProfileName = "students"
+	limited.ProfileNotice = "This profile applies until 2026-12-01."
+	limited.Quotas = []quotaLine{{Budget: "$0.15", Period: "per day", PerKey: true}, {Budget: "$5.00", Period: "per month"}}
+	out := render(limited)
+	for _, want := range []string{"students", "This profile applies until 2026-12-01.",
+		"$0.15 per day", "(" + i18n.T(i18n.EN, "dash.quota.perkey") + ")", "$5.00 per month",
+		i18n.T(i18n.EN, "dash.quota.costnote")} {
+		if !strings.Contains(out, want) {
+			t.Errorf("account page lacks %q", want)
+		}
+	}
+	if n := strings.Count(out, `class="help"`); n != 2 {
+		t.Errorf("%d tooltips on the account page, want the profile's and the limit's", n)
+	}
+	if !strings.Contains(out, `src="/static/help.js"`) {
+		t.Error("the account page has tooltips but not their script")
+	}
+
+	unlimited := base
+	unlimited.ProfileName = "staff"
+	if out := render(unlimited); !strings.Contains(out, i18n.T(i18n.EN, "dash.quota.unlimited")) {
+		t.Error("an unlimited profile does not say it has no limit")
+	}
+
+	failed := base
+	failed.ProfileError = true
+	out = render(failed)
+	if !strings.Contains(out, i18n.T(i18n.EN, "account.error.profile")) {
+		t.Error("the page does not say the profile could not be loaded")
+	}
+	if strings.Contains(out, i18n.T(i18n.EN, "dash.quota.unlimited")) {
+		t.Error("a profile that failed to load reads as unlimited")
 	}
 }
 
@@ -464,13 +520,13 @@ func TestDashboardPageFullyGerman(t *testing.T) {
 	}
 	out := buf.String()
 	for _, english := range []string{
-		"Your account", "API key</h2>", "Using your key", "Base URL</dt>",
+		"API key</h2>", "Using your key", "Base URL</dt>",
 	} {
 		if strings.Contains(out, english) {
 			t.Errorf("untranslated on the German dashboard: %q", english)
 		}
 	}
-	if !strings.Contains(out, "Ihr Konto") {
+	if !strings.Contains(out, "Schlüssel verwenden") {
 		t.Error("German dashboard did not render")
 	}
 }
@@ -808,6 +864,41 @@ func TestDashboardDrawsABarPerWindow(t *testing.T) {
 		if !strings.Contains(out, want) {
 			t.Errorf("card is missing %q", want)
 		}
+	}
+}
+
+// The usage card's help explains the fair-use allowance, so it is shown only
+// with one: above "This profile has no usage limit." it would contradict the
+// card.
+func TestDashboardUsageHelpOnlyWithALimit(t *testing.T) {
+	help := i18n.T(i18n.EN, "dash.usagelimit.help")
+	render := func(u usageReport) string {
+		var buf bytes.Buffer
+		if err := parseDashboardTemplate().Execute(&buf, dashboardData{
+			Lang:       i18n.EN,
+			User:       &database.User{Email: "a@b.c"},
+			APIKey:     &database.APIKey{KeyPrefix: "sk-x", ExpiresAt: time.Now().Add(24 * time.Hour)},
+			BudgetUnit: "$",
+			Usage:      u,
+		}); err != nil {
+			t.Fatal(err)
+		}
+		return html.UnescapeString(buf.String())
+	}
+
+	out := render(usageReport{})
+	if !strings.Contains(out, i18n.T(i18n.EN, "dash.quota.unlimited")) {
+		t.Fatal("the usage card does not say the profile has no limit")
+	}
+	if strings.Contains(out, help) {
+		t.Error("the allowance help is shown for a profile without a limit")
+	}
+
+	out = render(usageReport{Windows: []quotaWindowView{
+		{Period: "24h", Label: "per day", Used: 0.5, Limit: 1, Pct: 50},
+	}})
+	if !strings.Contains(out, help) {
+		t.Error("the allowance help is missing for a profile with a limit")
 	}
 }
 

@@ -64,7 +64,7 @@ func TestAccountSettings(t *testing.T) {
 	html := page.Locator("html")
 	goTo(t, page, "/account")
 	for _, want := range []string{"Test Student", "student@uni-osnabrueck.de", "student"} {
-		check(t, expect.Locator(page.Locator("dl.info-grid")).ToContainText(want))
+		check(t, expect.Locator(page.Locator("dl.info-grid").First()).ToContainText(want))
 	}
 
 	save := func(lang, theme string) {
@@ -102,7 +102,7 @@ func TestLanguageFollowsTheBrowser(t *testing.T) {
 	t.Parallel()
 	page := loggedIn(t, "student", pageOptions{locale: "de-DE"})
 	check(t, expect.Locator(page.Locator("html")).ToHaveAttribute("lang", "de"))
-	check(t, expect.Locator(page.GetByText("Ihr Konto")).ToBeVisible())
+	check(t, expect.Locator(page.GetByText("Schlüssel verwenden")).ToBeVisible())
 }
 
 // Someone who is not signed in picks the notice's language with tabs, which

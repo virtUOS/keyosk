@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -12,6 +13,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/virtuos/keyosk/internal/database"
+	"github.com/virtuos/keyosk/internal/i18n"
 )
 
 // postToUser attaches userID as the chi URL param SetUserProfile reads, since
@@ -156,8 +158,8 @@ func TestSetUserProfileRefusalKeepsAnExistingDeadline(t *testing.T) {
 }
 
 // A limit that drops silently is a support ticket: while a deadline is set the
-// dashboard has to say so.
-func TestDashboardShowsTheDeadline(t *testing.T) {
+// account settings have to say so.
+func TestAccountShowsTheDeadline(t *testing.T) {
 	ui, _, store, user := newTestUI(t, "pexpd1")
 	ctx := context.Background()
 
@@ -179,10 +181,10 @@ func TestDashboardShowsTheDeadline(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	body := getPage(t, ui, ui.Dashboard, "/").Body.String()
+	body := getPage(t, ui, ui.Account, "/account").Body.String()
 
 	if !strings.Contains(body, deadline.UTC().Format("2006-01-02")) {
-		t.Error("the dashboard does not show the deadline")
+		t.Error("the account settings do not show the deadline")
 	}
 	// The test UI renders German, so assert on the German sentence: the two
 	// wordings differ only in the verb ("gilt" vs "galt"), which is exactly
@@ -197,7 +199,7 @@ func TestDashboardShowsTheDeadline(t *testing.T) {
 
 // An admin can send the user to a named profile instead of the default. Saying
 // "the standard limits return" would then be wrong, so the notice names it.
-func TestDashboardNamesTheDestinationProfile(t *testing.T) {
+func TestAccountNamesTheDestinationProfile(t *testing.T) {
 	ui, _, store, user := newTestUI(t, "pexpd4")
 	ctx := context.Background()
 
@@ -214,7 +216,7 @@ func TestDashboardNamesTheDestinationProfile(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	body := getPage(t, ui, ui.Dashboard, "/").Body.String()
+	body := getPage(t, ui, ui.Account, "/account").Body.String()
 
 	if !strings.Contains(body, "restricted") {
 		t.Error("the notice does not name the profile the user moves to")
@@ -226,7 +228,7 @@ func TestDashboardNamesTheDestinationProfile(t *testing.T) {
 
 // The worst case to get wrong: the key is about to be deleted, and a notice
 // promising the standard limits would say the opposite of what happens.
-func TestDashboardSaysTheKeyWillBeDeleted(t *testing.T) {
+func TestAccountSaysTheKeyWillBeDeleted(t *testing.T) {
 	ui, _, store, user := newTestUI(t, "pexpd5")
 	ctx := context.Background()
 
@@ -239,7 +241,7 @@ func TestDashboardSaysTheKeyWillBeDeleted(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	body := getPage(t, ui, ui.Dashboard, "/").Body.String()
+	body := getPage(t, ui, ui.Account, "/account").Body.String()
 
 	if !strings.Contains(body, "gelöscht") {
 		t.Error("the notice does not warn that the key will be deleted")
@@ -247,12 +249,23 @@ func TestDashboardSaysTheKeyWillBeDeleted(t *testing.T) {
 	if strings.Contains(body, "Standardgrenzen") {
 		t.Error("the notice promised the standard limits while the key is to be deleted")
 	}
+
+	// The dashboard repeats this one outcome beside the key, but only when
+	// there is a key to lose.
+	want := fmt.Sprintf(i18n.T(dashboardLang(), "dash.key.revoke"), future.UTC().Format("2006-01-02"))
+	if body := getPage(t, ui, ui.Dashboard, "/").Body.String(); strings.Contains(body, want) {
+		t.Error("the dashboard warns about deleting a key the user does not have")
+	}
+	post(t, ui, ui.GenerateKey, "/key/generate")
+	if body := getPage(t, ui, ui.Dashboard, "/").Body.String(); !strings.Contains(body, want) {
+		t.Error("the dashboard does not warn that the key will be deleted")
+	}
 }
 
 // A destination profile deleted after the fact leaves the row pointing at
 // nothing. The user falls back to the default, so the notice must say that
 // rather than naming a profile that no longer exists.
-func TestDashboardFallsBackWhenTheDestinationIsGone(t *testing.T) {
+func TestAccountFallsBackWhenTheDestinationIsGone(t *testing.T) {
 	ui, _, store, user := newTestUI(t, "pexpd6")
 	ctx := context.Background()
 
@@ -272,7 +285,7 @@ func TestDashboardFallsBackWhenTheDestinationIsGone(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	body := getPage(t, ui, ui.Dashboard, "/").Body.String()
+	body := getPage(t, ui, ui.Account, "/account").Body.String()
 
 	if strings.Contains(body, "doomed") {
 		t.Error("the notice named a profile that has been deleted")
@@ -285,7 +298,7 @@ func TestDashboardFallsBackWhenTheDestinationIsGone(t *testing.T) {
 // Between the deadline passing and the job running, the profile is still
 // applied — so "applies until <a past date>" states something the page itself
 // contradicts. The wording changes; the date does not.
-func TestDashboardMarksAPassedDeadlineOverdue(t *testing.T) {
+func TestAccountMarksAPassedDeadlineOverdue(t *testing.T) {
 	ui, _, store, user := newTestUI(t, "pexpd3")
 	ctx := context.Background()
 
@@ -301,7 +314,7 @@ func TestDashboardMarksAPassedDeadlineOverdue(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	body := getPage(t, ui, ui.Dashboard, "/").Body.String()
+	body := getPage(t, ui, ui.Account, "/account").Body.String()
 
 	if !strings.Contains(body, "Dieses Profil galt bis zum") {
 		t.Error("a passed deadline did not use the overdue wording")
@@ -333,9 +346,13 @@ func TestDashboardSaysNothingWithoutADeadline(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	body := getPage(t, ui, ui.Dashboard, "/").Body.String()
-
-	if strings.Contains(body, "This profile applies until") || strings.Contains(body, "Dieses Profil gilt bis") {
-		t.Error("the dashboard mentions a deadline for a permanent assignment")
+	for _, page := range []struct {
+		h    http.HandlerFunc
+		path string
+	}{{ui.Dashboard, "/"}, {ui.Account, "/account"}} {
+		body := getPage(t, ui, page.h, page.path).Body.String()
+		if strings.Contains(body, "This profile applies until") || strings.Contains(body, "Dieses Profil gilt bis") {
+			t.Errorf("%s mentions a deadline for a permanent assignment", page.path)
+		}
 	}
 }
