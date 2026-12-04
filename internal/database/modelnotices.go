@@ -131,7 +131,7 @@ type ModelDetection struct {
 	Watches   []ModelWatch  // upserted by profile ID
 	Changes   []ModelChange // inserted
 	Announced []string      // marks whose retiring changes are in Changes
-	Cleared   []string      // marks to delete: their models left the gateway
+	Cleared   []string      // marks to delete: their models left the gateway, removal confirmed
 }
 
 // ApplyModelDetection writes one detection run, or none of it.

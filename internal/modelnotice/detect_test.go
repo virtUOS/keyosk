@@ -4,6 +4,8 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"reflect"
+	"strings"
 	"testing"
 	"time"
 
@@ -183,29 +185,175 @@ func TestDetectMarkOnAnUnusedModel(t *testing.T) {
 	}
 }
 
-func TestDetectClearsTheMarkOfAGoneModel(t *testing.T) {
+// pendingRemoval is the default profile's pending removal of the model, if
+// there is one.
+func pendingRemoval(t *testing.T, s *database.Store, model string) (database.ModelPending, bool) {
+	t.Helper()
 	ctx := context.Background()
-	d, s, fake, now := detectSetup(t, "detect_gone", "a", "b")
+	def, err := s.GetDefaultProfile(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w, err := s.ModelWatches(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range w[def.ID].Pending {
+		if p.Model == model && p.Kind == database.ModelChangeRemoved {
+			return p, true
+		}
+	}
+	return database.ModelPending{}, false
+}
+
+func kinds(cs []database.ModelChange) []string {
+	out := make([]string, len(cs))
+	for i, c := range cs {
+		out[i] = c.Kind + " " + c.Model
+	}
+	return out
+}
+
+// A marked model that leaves the gateway keeps its mark until its removal is
+// announced, which then takes the short wait. Only then is the mark cleared,
+// so a new model of the same name later does not start out marked.
+func TestDetectClearsTheMarkOfAGoneModel(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		goneAt   time.Duration // after marking
+		announce bool          // the mark was announced before the model went
+		want     []string      // the changes in the end
+	}{
+		{"announced", 2 * time.Hour, true, []string{"retiring b", "removed b"}},
+		// Gone before the hour was up: there is nothing to announce as
+		// retiring any more, only the removal.
+		{"not yet announced", 10 * time.Minute, false, []string{"removed b"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := context.Background()
+			d, s, fake, now := detectSetup(t, "detect_gone_"+strings.ReplaceAll(tc.name, " ", "_"), "a", "b")
+			mustRun(t, d)
+			if _, err := s.MarkModelRetiring(ctx, "b", "admin", t0); err != nil {
+				t.Fatal(err)
+			}
+			if tc.announce {
+				*now = t0.Add(MarkGrace)
+				mustRun(t, d)
+				if !marks(t, s)["b"].Announced {
+					t.Fatal("mark not Announced")
+				}
+			}
+
+			gone := t0.Add(tc.goneAt)
+			fake.AvailableModels = []string{"a"}
+			for _, at := range []time.Time{gone, gone.Add(ShortWait - Interval)} {
+				*now = at
+				mustRun(t, d)
+				p, ok := pendingRemoval(t, s, "b")
+				if !ok || !p.Marked || !p.ConfirmAt.Equal(gone.Add(ShortWait)) {
+					t.Fatalf("at +%v: pending removal = %+v, %v; want it marked, confirming after the short wait", at.Sub(t0), p, ok)
+				}
+				if mk, ok := marks(t, s)["b"]; !ok || mk.Announced != tc.announce {
+					t.Fatalf("at +%v: mark = %+v, %v; want it kept, Announced %v", at.Sub(t0), mk, ok, tc.announce)
+				}
+			}
+
+			*now = gone.Add(ShortWait)
+			mustRun(t, d)
+			if got := kinds(changes(t, s)); !reflect.DeepEqual(got, tc.want) {
+				t.Fatalf("changes = %v, want %v", got, tc.want)
+			}
+			if _, ok := marks(t, s)["b"]; ok {
+				t.Error("the mark outlived the announced removal")
+			}
+		})
+	}
+}
+
+// A mark on a model that leaves the gateway, and that no profile had, has no
+// removal to wait for: it is cleared at once.
+func TestDetectClearsAMarkNoProfileHad(t *testing.T) {
+	ctx := context.Background()
+	d, s, fake, now := detectSetup(t, "detect_gone_unused", "a", "b")
+	def, _ := s.GetDefaultProfile(ctx)
+	def.Models = []string{"a"}
+	if _, _, err := s.UpdateProfile(ctx, def, nil); err != nil {
+		t.Fatal(err)
+	}
 	mustRun(t, d)
 	if _, err := s.MarkModelRetiring(ctx, "b", "admin", t0); err != nil {
 		t.Fatal(err)
 	}
 	fake.AvailableModels = []string{"a"}
-	*now = t0.Add(10 * time.Minute)
+	*now = t0.Add(Interval)
 	mustRun(t, d)
 	if len(marks(t, s)) != 0 {
-		t.Fatal("the mark is still there")
+		t.Error("the mark is still there")
+	}
+}
+
+// A marked model missing from the gateway for a run keeps its mark, and its
+// badge: nothing changed for its users.
+func TestDetectKeepsTheMarkOfAModelBrieflyGone(t *testing.T) {
+	ctx := context.Background()
+	d, s, fake, now := detectSetup(t, "detect_blip", "a", "b")
+	mustRun(t, d)
+	if _, err := s.MarkModelRetiring(ctx, "b", "admin", t0); err != nil {
+		t.Fatal(err)
+	}
+	*now = t0.Add(MarkGrace)
+	mustRun(t, d)
+
+	fake.AvailableModels = []string{"a"}
+	*now = t0.Add(2 * time.Hour)
+	mustRun(t, d)
+	fake.AvailableModels = []string{"a", "b"}
+	for _, at := range []time.Duration{2*time.Hour + Interval, 2*time.Hour + ShortWait} {
+		*now = t0.Add(at)
+		mustRun(t, d)
+		if mk, ok := marks(t, s)["b"]; !ok || !mk.Announced {
+			t.Fatalf("at +%v: mark = %+v, %v; want it kept and Announced", at, mk, ok)
+		}
+		if got := kinds(changes(t, s)); !reflect.DeepEqual(got, []string{"retiring b"}) {
+			t.Fatalf("at +%v: changes = %v, want only the retiring one", at, got)
+		}
+	}
+	if p, ok := pendingRemoval(t, s, "b"); ok {
+		t.Errorf("pending removal = %+v, want none", p)
+	}
+}
+
+// A mark is announced only while the gateway lists its model: one missing at
+// the end of the hour is announced once it is back.
+func TestDetectAnnouncesAMarkOnlyWhileListed(t *testing.T) {
+	ctx := context.Background()
+	d, s, fake, now := detectSetup(t, "detect_unlisted_mark", "a", "b")
+	*now = t0.Add(-Interval)
+	mustRun(t, d)
+	if _, err := s.MarkModelRetiring(ctx, "b", "admin", t0); err != nil {
+		t.Fatal(err)
+	}
+
+	fake.AvailableModels = []string{"a"}
+	*now = t0.Add(MarkGrace)
+	mustRun(t, d)
+	mk, ok := marks(t, s)["b"]
+	if !ok || mk.Announced {
+		t.Fatalf("mark = %+v, %v; want it kept, not Announced", mk, ok)
+	}
+	if c := changes(t, s); len(c) != 0 {
+		t.Fatalf("changes = %v, want none", kinds(c))
+	}
+
+	fake.AvailableModels = []string{"a", "b"}
+	*now = t0.Add(MarkGrace + Interval)
+	mustRun(t, d)
+	if !marks(t, s)["b"].Announced {
+		t.Error("mark not Announced once the model was back")
 	}
 	def, _ := s.GetDefaultProfile(ctx)
-	w, _ := s.ModelWatches(ctx)
-	p := w[def.ID].Pending
-	if len(p) != 1 || p[0].Model != "b" || !p[0].Marked {
-		t.Fatalf("pending = %+v", p)
-	}
-	*now = t0.Add(10*time.Minute + ShortWait)
-	mustRun(t, d)
 	c := changes(t, s)
-	if len(c) != 1 || c[0].Kind != database.ModelChangeRemoved || c[0].Model != "b" {
-		t.Fatalf("changes = %+v", c)
+	if got := kinds(c); !reflect.DeepEqual(got, []string{"retiring b"}) || c[0].ProfileID != def.ID {
+		t.Errorf("changes = %+v, want the default profile's retiring b", c)
 	}
 }

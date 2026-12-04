@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"time"
 
 	"github.com/virtuos/keyosk/internal/database"
@@ -77,7 +78,28 @@ func (d *Detector) Run(ctx context.Context) error {
 		det.Changes = append(det.Changes, changes...)
 	}
 
+	// The models whose removal from some profile is still waiting to be
+	// confirmed, after this run.
+	removing := map[string]bool{}
+	for _, w := range det.Watches {
+		for _, p := range w.Pending {
+			if p.Kind == database.ModelChangeRemoved {
+				removing[p.Model] = true
+			}
+		}
+	}
+
 	for _, m := range marks {
+		if !onGateway[m.Model] {
+			// A model missing for a run or two may come back, so its mark
+			// stays until its removal is confirmed, or goes at once if no
+			// profile had it; a new model of the same name later then starts
+			// out unmarked. It is not announced while the gateway lacks it.
+			if !removing[m.Model] {
+				det.Cleared = append(det.Cleared, m.Model)
+			}
+			continue
+		}
 		if !m.Announced && !now.Before(m.MarkedAt.Add(MarkGrace)) {
 			for _, p := range profiles {
 				if contains(effective[p.ID], m.Model) {
@@ -91,13 +113,13 @@ func (d *Detector) Run(ctx context.Context) error {
 			}
 			det.Announced = append(det.Announced, m.Model)
 		}
-		if !onGateway[m.Model] {
-			det.Cleared = append(det.Cleared, m.Model)
-		}
 	}
 
 	if err := d.store.ApplyModelDetection(ctx, det); err != nil {
 		return fmt.Errorf("apply model detection: %w", err)
+	}
+	for _, m := range det.Cleared {
+		slog.Info("model notice: cleared the retiring mark of a model gone from the gateway", "model", m)
 	}
 	return nil
 }
