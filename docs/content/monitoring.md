@@ -46,9 +46,11 @@ fires while the grace period (`KEY_MISSING_GRACE_PERIOD`) still lets you
 correct the cause without losing anything.
 
 The job metrics show whether the background jobs still run. The `task` label
-names the job: `expiry_reminder` (expiry notices, every 6 hours), `profile_expiry` (reverting
-temporary profile assignments, every 15 minutes), `limit_sync` (pushing
-profile limits to the gateway, every `LIMIT_SYNC_INTERVAL`) and
+names the job: `expiry_reminder` (expiry notices, every 6 hours),
+`profile_expiry` (reverting temporary profile assignments, every 15 minutes),
+`limit_sync` (pushing profile limits to the gateway, every
+`LIMIT_SYNC_INTERVAL`), `model_notices` (finding and mailing
+[model changes](concepts/model-changes.md), every 15 minutes) and
 `session_cleanup` (hourly). A run counts as a success when it gets through,
 even if a single notice or key failed along the way; those failures are
 logged and retried. One alert covers all of them, firing when a job has not

@@ -4,6 +4,7 @@ import (
 	"html/template"
 	"log/slog"
 	"net/http"
+	"time"
 
 	"github.com/virtuos/keyosk/internal/config"
 	"github.com/virtuos/keyosk/internal/database"
@@ -34,10 +35,12 @@ type privacyData struct {
 	Tabs         []i18n.Lang
 	SettingsLink bool
 	TitleKey     string
-	// User is nil for an anonymous reader, who gets no account menu.
+	// User is nil for an anonymous reader, who gets no account menu, and no
+	// ModelNotice either.
 	User          *database.User
 	IsAdmin       bool
 	PrivacyNotice bool
+	ModelNotice   *modelNoticeView
 }
 
 // noticeIn is the deployment's notice in lang, empty when none was written.
@@ -116,6 +119,7 @@ func (u *UI) Privacy(w http.ResponseWriter, r *http.Request) {
 		data.User = su.User
 		data.IsAdmin = su.User.IsAdmin
 		data.SettingsLink = len(noticeLangs(u.cfg)) > 1
+		data.ModelNotice = modelNoticeFor(r.Context(), u.store, su.User, data.Lang, time.Now())
 	} else {
 		if l := i18n.Lang(r.URL.Query().Get("lang")); i18n.Valid(l) {
 			data.Lang = l

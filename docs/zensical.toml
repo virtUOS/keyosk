@@ -24,6 +24,7 @@ nav = [
     { "Key usage limits" = "concepts/usage-limits.md" },
     { "Key expiration" = "concepts/expiration.md" },
     { "Profiles" = "concepts/profiles.md" },
+    { "Model change notices" = "concepts/model-changes.md" },
     { "The LiteLLM gateway" = "concepts/gateway.md" },
   ] },
   { "Development" = "development.md" },
@@ -97,6 +98,7 @@ one container with a SQLite database.
   { "concepts/usage-limits.md" = "Spend quotas per period, how LiteLLM enforces them (422 vs 429), and what the usage dashboard shows" },
   { "concepts/expiration.md" = "How extending a key works and when expiry warnings go out by dashboard and email" },
   { "concepts/profiles.md" = "Profile fields, assigning profiles with deadlines, how changes reach existing keys, and keys deleted in the gateway" },
+  { "concepts/model-changes.md" = "How Keyosk tells users about models going away, gone or new: detection, waits, the retiring mark, the wording and MODEL_CHANGE_MAIL" },
   { "concepts/gateway.md" = "How Keyosk names users and keys in LiteLLM, and running several Keyosk instances on one gateway" },
 ]
 "Optional" = [

@@ -196,7 +196,7 @@ seed at the same time.
 
 When it is done, it prints a table of the users, with each one's profile and
 what their dashboard shows: `admin` is an admin, `student` has a key with
-usage, `heavy` a nearly full quota bar, `expired` an expired key, and so on.
+usage, `heavy` a nearly full quota bar, `expired` an expired key, `notice` and `notice2` the model change popup (they are for the browser tests), and so on.
 They are in `dev/mock-users.json`, and the reminder for `expiring`'s key is in
 Mailpit.
 
