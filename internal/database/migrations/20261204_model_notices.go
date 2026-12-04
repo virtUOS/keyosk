@@ -18,7 +18,9 @@ import (
 //   - settings holds values an admin changes while the server runs.
 //
 // users.notices_seen_through is the newest change the user closed the popup on,
-// and users.notice_note_until ends the note that follows it.
+// users.notices_shown_after what it was before, so that the changes in
+// between are the ones that popup showed, and users.notice_note_until ends
+// the note that follows it.
 func init() {
 	Migrations.MustRegister(inTx(func(ctx context.Context, tx bun.Tx) error {
 		for _, stmt := range []string{
@@ -56,6 +58,7 @@ func init() {
 				updated_by TEXT     NOT NULL
 			)`,
 			`ALTER TABLE users ADD COLUMN notices_seen_through INTEGER NOT NULL DEFAULT 0`,
+			`ALTER TABLE users ADD COLUMN notices_shown_after INTEGER NOT NULL DEFAULT 0`,
 			`ALTER TABLE users ADD COLUMN notice_note_until DATETIME`,
 		} {
 			if _, err := tx.ExecContext(ctx, stmt); err != nil {
@@ -66,6 +69,7 @@ func init() {
 	}), inTx(func(ctx context.Context, tx bun.Tx) error {
 		for _, stmt := range []string{
 			`ALTER TABLE users DROP COLUMN notice_note_until`,
+			`ALTER TABLE users DROP COLUMN notices_shown_after`,
 			`ALTER TABLE users DROP COLUMN notices_seen_through`,
 			`DROP TABLE settings`,
 			`DROP TABLE model_change_mails`,

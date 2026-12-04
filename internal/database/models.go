@@ -92,6 +92,11 @@ type User struct {
 	// popup on.
 	NoticesSeenThrough int64 `bun:"notices_seen_through,notnull"`
 
+	// NoticesShownAfter is what NoticesSeenThrough was before the popup was
+	// last closed: that popup showed the changes after it, up to
+	// NoticesSeenThrough, and the note's Details shows them again.
+	NoticesShownAfter int64 `bun:"notices_shown_after,notnull"`
+
 	// NoticeNoteUntil ends the note in the corner of the page that follows
 	// the popup. Null means there is none.
 	NoticeNoteUntil *time.Time `bun:"notice_note_until"`

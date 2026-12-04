@@ -52,9 +52,9 @@ func TestModelNoticeSchema(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if u.NoticesSeenThrough != 0 || u.NoticeNoteUntil != nil {
-		t.Errorf("new user has NoticesSeenThrough %d, NoticeNoteUntil %v; want 0 and nil",
-			u.NoticesSeenThrough, u.NoticeNoteUntil)
+	if u.NoticesSeenThrough != 0 || u.NoticesShownAfter != 0 || u.NoticeNoteUntil != nil {
+		t.Errorf("new user has NoticesSeenThrough %d, NoticesShownAfter %d, NoticeNoteUntil %v; want 0, 0 and nil",
+			u.NoticesSeenThrough, u.NoticesShownAfter, u.NoticeNoteUntil)
 	}
 }
 
@@ -348,32 +348,37 @@ func TestSetModelNoticeSeen(t *testing.T) {
 	base := time.Now().UTC().Truncate(time.Second)
 	t1, t2, t3, t4, t5 := base.Add(1*time.Hour), base.Add(2*time.Hour), base.Add(3*time.Hour), base.Add(4*time.Hour), base.Add(5*time.Hour)
 
-	check := func(through int64, until time.Time) {
+	// shownAfter is the seen value before the last raise: the popup closed
+	// last showed the changes after it, up to the seen one.
+	check := func(through, shownAfter int64, until time.Time) {
 		t.Helper()
 		got, err := s.GetUserByID(ctx, u.ID)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got.NoticesSeenThrough != through || got.NoticeNoteUntil == nil || !got.NoticeNoteUntil.Equal(until) {
-			t.Errorf("seen through %d, note until %v; want %d, %v", got.NoticesSeenThrough, got.NoticeNoteUntil, through, until)
+		if got.NoticesSeenThrough != through || got.NoticesShownAfter != shownAfter ||
+			got.NoticeNoteUntil == nil || !got.NoticeNoteUntil.Equal(until) {
+			t.Errorf("seen through %d, shown after %d, note until %v; want %d, %d, %v",
+				got.NoticesSeenThrough, got.NoticesShownAfter, got.NoticeNoteUntil, through, shownAfter, until)
 		}
 	}
 	steps := []struct {
-		through int64
-		at      time.Time
-		wantID  int64
-		wantAt  time.Time
-	}{{5, t1, 5, t1}, {5, t2, 5, t1}, {3, t3, 5, t1}, {7, t4, 7, t4}}
+		through   int64
+		at        time.Time
+		wantID    int64
+		wantAfter int64
+		wantAt    time.Time
+	}{{5, t1, 5, 0, t1}, {5, t2, 5, 0, t1}, {3, t3, 5, 0, t1}, {7, t4, 7, 5, t4}, {6, t4, 7, 5, t4}}
 	for _, st := range steps {
 		if err := s.SetModelNoticeSeen(ctx, u.ID, st.through, st.at); err != nil {
 			t.Fatal(err)
 		}
-		check(st.wantID, st.wantAt)
+		check(st.wantID, st.wantAfter, st.wantAt)
 	}
 	if err := s.DismissModelNoticeNote(ctx, u.ID, t5); err != nil {
 		t.Fatal(err)
 	}
-	check(7, t5)
+	check(7, 5, t5)
 }
 
 func TestSettings(t *testing.T) {

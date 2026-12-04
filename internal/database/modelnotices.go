@@ -306,9 +306,14 @@ func (s *Store) RecentModelChanges(ctx context.Context, profileID int64, after t
 
 // SetModelNoticeSeen raises notices_seen_through to throughID. Only when that
 // raises it does it set notice_note_until to noteUntil, so reopening the popup
-// and closing it again does not stretch the note.
+// and closing it again does not stretch the note, and notices_shown_after to
+// the old notices_seen_through, so the note's Details shows what the popup
+// closed showed.
 func (s *Store) SetModelNoticeSeen(ctx context.Context, userID, throughID int64, noteUntil time.Time) error {
+	// Every expression reads the row as it was, so notices_shown_after gets the
+	// old notices_seen_through.
 	if _, err := s.db.NewUpdate().Model((*User)(nil)).
+		Set("notices_shown_after = notices_seen_through").
 		Set("notices_seen_through = ?", throughID).
 		Set("notice_note_until = ?", noteUntil).
 		Where("id = ?", userID).Where("notices_seen_through < ?", throughID).Exec(ctx); err != nil {

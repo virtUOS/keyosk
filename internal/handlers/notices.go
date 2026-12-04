@@ -20,7 +20,7 @@ type modelNoticeView struct {
 	Note bool   // show the corner note
 	Text string // the admin's text in the page's language
 	modelnotice.Lists
-	Through int64 // the newest change ID covered; the seen form sends it
+	Through int64 // the newest change ID listed; the seen form sends it
 }
 
 // modelNoticeFor is nil when there is nothing to show, and when anything
@@ -30,6 +30,9 @@ type modelNoticeView struct {
 // at most PopupWindow old. A retiring change is left out unless its model's
 // mark is there and announced: an admin who took the mark back took the
 // warning back, and one set again counts once it is announced again.
+//
+// The popup lists the changes the user has not seen yet. The note's Details
+// lists again what the popup closed last listed.
 func modelNoticeFor(ctx context.Context, store *database.Store, user *database.User,
 	lang i18n.Lang, now time.Time) *modelNoticeView {
 	if user == nil {
@@ -60,10 +63,8 @@ func modelNoticeFor(ctx context.Context, store *database.Store, user *database.U
 		return nil
 	}
 
-	var through int64
 	retiring := false
 	for _, c := range changes {
-		through = max(through, c.ID)
 		retiring = retiring || c.Kind == database.ModelChangeRetiring
 	}
 	if retiring {
@@ -85,17 +86,33 @@ func modelNoticeFor(ctx context.Context, store *database.Store, user *database.U
 		changes = kept
 	}
 
-	lists := modelnotice.Summarize(changes)
+	// The popup lists the changes the user has not seen. Once it is closed,
+	// the note's Details shows what it listed: the changes after the seen
+	// value before that, up to the seen value now.
+	var unseen, shown []database.ModelChange
+	for _, c := range changes {
+		switch {
+		case c.ID > user.NoticesSeenThrough:
+			unseen = append(unseen, c)
+		case c.ID > user.NoticesShownAfter:
+			shown = append(shown, c)
+		}
+	}
+	open := len(unseen) > 0
+	listed := unseen
+	if !open {
+		if user.NoticeNoteUntil == nil || !user.NoticeNoteUntil.After(now) {
+			return nil
+		}
+		listed = shown
+	}
+	lists := modelnotice.Summarize(listed)
 	if lists.Empty() {
 		return nil
 	}
-	open := false
-	for _, c := range changes {
-		open = open || c.ID > user.NoticesSeenThrough
-	}
-	note := !open && user.NoticeNoteUntil != nil && user.NoticeNoteUntil.After(now)
-	if !open && !note {
-		return nil
+	var through int64
+	for _, c := range listed {
+		through = max(through, c.ID)
 	}
 
 	texts, err := modelnotice.LoadTexts(ctx, store)
@@ -103,7 +120,7 @@ func modelNoticeFor(ctx context.Context, store *database.Store, user *database.U
 		slog.Error("model notice: load texts", "user", user.ID, "err", err)
 		return nil
 	}
-	return &modelNoticeView{Open: open, Note: note, Text: texts.Text(lang), Lists: lists, Through: through}
+	return &modelNoticeView{Open: open, Note: !open, Text: texts.Text(lang), Lists: lists, Through: through}
 }
 
 // announcedRetiring is the set of models marked retiring whose mark the users

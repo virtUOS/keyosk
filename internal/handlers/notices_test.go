@@ -241,6 +241,52 @@ func TestNoticeSeenThenNoteThenDismiss(t *testing.T) {
 	}
 }
 
+// The popup lists what the user has not seen yet, not what they closed it on
+// before. The note's Details shows what the popup closed last listed.
+func TestModelNoticeListsOnlyUnseenChanges(t *testing.T) {
+	ctx := context.Background()
+	ui, store, user, defID, now := noticeSetup(t, "notice-unseen")
+	closePopup := func(v *modelNoticeView) {
+		t.Helper()
+		rec := postNotice(t, ui.NoticeSeen, "/notices/seen",
+			url.Values{"through": {strconv.FormatInt(v.Through, 10)}, "next": {"/"}})
+		if rec.Code != http.StatusSeeOther {
+			t.Fatalf("seen: %d, want 303", rec.Code)
+		}
+		user = reloadUser(t, store, user.ID)
+	}
+	view := func(wantOpen bool, wantAdded ...string) *modelNoticeView {
+		t.Helper()
+		v := modelNoticeFor(ctx, store, user, i18n.EN, now)
+		if v == nil {
+			t.Fatalf("view = nil, want Open %v with %v", wantOpen, wantAdded)
+		}
+		if v.Open != wantOpen || v.Note == wantOpen {
+			t.Errorf("Open = %v, Note = %v; want Open %v and the note otherwise", v.Open, v.Note, wantOpen)
+		}
+		if !reflect.DeepEqual(v.Added, wantAdded) || len(v.Removed) != 0 || len(v.Retiring) != 0 {
+			t.Errorf("lists = %+v, want only %v added", v.Lists, wantAdded)
+		}
+		return v
+	}
+
+	first := recordChanges(t, store, defID, change(defID, database.ModelChangeAdded, "m1", user.CreatedAt.Add(time.Minute)))
+	closePopup(view(true, "m1"))
+	// Nothing unseen, and the note still up: Details shows m1 again, and
+	// closing that popup again records nothing new.
+	if v := view(false, "m1"); v.Through != first[0].ID {
+		t.Errorf("note: Through = %d, want %d", v.Through, first[0].ID)
+	}
+
+	all := recordChanges(t, store, defID, change(defID, database.ModelChangeAdded, "m2", user.CreatedAt.Add(2*time.Minute)))
+	v := view(true, "m2")
+	if v.Through != all[1].ID {
+		t.Errorf("Through = %d, want %d, m2's", v.Through, all[1].ID)
+	}
+	closePopup(v)
+	view(false, "m2")
+}
+
 // The forms send the page they are on as next. Anything else, an address off
 // the site above all, goes to the dashboard.
 func TestNoticeNextStaysOnSite(t *testing.T) {
