@@ -7,8 +7,9 @@ model, one that is going away soon, one that is gone.
 ## What users see
 
 - **A popup** on the first page a signed-in user opens after a change to their
-  profile's models. It lists what is going away, gone or new. Closing it in any
-  way (OK, Escape, a click beside it) counts as seen.
+  profile's models. It lists the changes the user has not seen yet: what is
+  going away, gone or new. Closing it in any way (OK, Escape, a click beside
+  it) counts as seen.
 - **A note** in the lower corner for 3 days after that. Its Details button
   reopens the popup, and × hides the note.
 - **A mail**, if the user has a working key, see [The mail](#the-mail).
@@ -56,8 +57,12 @@ by popup and by mail, and the dashboard shows a "retiring" badge next to it from
 then on.
 
 - Unmark the model within that hour and nothing is sent.
-- When the model leaves the gateway, the mark is lifted by itself, and the
-  removal is announced after 6 hours instead of 3 days.
+- Unmark it after the announcement and nothing is sent either; the badge goes,
+  and so does the model's "going away soon" entry in the popup.
+- When the model leaves the gateway, its removal is announced after 6 hours
+  instead of 3 days. The mark stays until the removal is announced and is then
+  lifted by itself, so a model missing from the gateway for a moment keeps its
+  mark.
 - A mark can be removed even while the gateway is unreachable.
 
 ## The mail
