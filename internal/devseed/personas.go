@@ -5,8 +5,8 @@ package devseed
 // pick the persona that is in the state it checks.
 //
 // The browser tests rely on them: a test that changes data uses only the
-// personas and profiles set aside for it (keyflow, logout, Scratch, Unused),
-// and the others stay as seeded. A change here is a change to the tests'
+// personas and profiles set aside for it (keyflow, logout, notice, notice2,
+// Scratch, Unused, Changing), and the others stay as seeded. A change here is a change to the tests'
 // fixtures.
 
 // QuotaWindow is one allowance window of a profile.
@@ -69,6 +69,13 @@ var Profiles = []ProfileSpec{
 	{
 		Name:        "Scratch",
 		Description: "Edited by the browser tests.",
+	},
+	{
+		// Its users see a model change popup, which a test that is not about
+		// the popup must not meet: only notice and notice2 are on it.
+		Name:        "Changing",
+		Description: "Model change notices; for the browser tests.",
+		Models:      []string{"mock-small", "mock-large"},
 	},
 	{
 		Name:        "Unused",
@@ -141,4 +148,8 @@ var Personas = []Persona{
 		Shows: "an assignment that ran out, back on the default"},
 	{Sub: "oezlem", Key: true, Requests: []string{"mock-small"},
 		Shows: "a name with umlauts and a long address"},
+	{Sub: "notice", Profile: "Changing",
+		Shows: "a model change popup; for the browser tests"},
+	{Sub: "notice2", Profile: "Changing",
+		Shows: "a model change popup; for the browser tests"},
 }

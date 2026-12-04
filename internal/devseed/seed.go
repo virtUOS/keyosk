@@ -77,6 +77,7 @@ func Seed(ctx context.Context, inst *Instance, out io.Writer) (*Manifest, error)
 		{"signing everyone in", func(ctx context.Context) error { return s.login(ctx, mock) }},
 		{"creating the profiles", s.profiles},
 		{"assigning them", s.assign},
+		{"recording model changes", s.modelChanges},
 		{"generating keys and sending requests", s.keys},
 		{"waiting for LiteLLM to record the spend", s.waitForSpend},
 		{"backdating keys and an assignment", s.backdate},
@@ -246,6 +247,26 @@ func (s *seeder) assign(ctx context.Context) error {
 		}
 	}
 	return nil
+}
+
+// modelChanges gives the Changing profile a removed and an added model, as
+// the model change job would have recorded them, already mailed so that the
+// job does not mail them. No other profile gets any: a popup on another
+// persona's page would block that test's clicks.
+func (s *seeder) modelChanges(ctx context.Context) error {
+	ids, err := s.profileIDs(ctx)
+	if err != nil {
+		return err
+	}
+	id, ok := ids["Changing"]
+	if !ok {
+		return fmt.Errorf("the Changing profile does not exist")
+	}
+	now := time.Now()
+	return s.store.RecordModelChanges(ctx, []database.ModelChange{
+		{ProfileID: id, Model: "mock-retired", Kind: database.ModelChangeRemoved, CreatedAt: now, MailedAt: &now},
+		{ProfileID: id, Model: "mock-large", Kind: database.ModelChangeAdded, CreatedAt: now, MailedAt: &now},
+	})
 }
 
 func (s *seeder) keys(ctx context.Context) error {
