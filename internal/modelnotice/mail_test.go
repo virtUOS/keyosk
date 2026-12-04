@@ -110,24 +110,49 @@ func TestMailerOneMailPerUser(t *testing.T) {
 	}
 }
 
+// A held mail is put off, not dropped: its changes stay unmailed, and once
+// the change it waited for is confirmed they go out together with it.
 func TestMailerHoldsForAChangeAboutToConfirm(t *testing.T) {
 	ctx := context.Background()
+	confirmed := func(models ...string) func(int64) database.ModelWatch {
+		return func(p int64) database.ModelWatch {
+			return database.ModelWatch{ProfileID: p, Confirmed: models}
+		}
+	}
 	for _, tc := range []struct {
-		name    string
-		watch   func(prof int64) database.ModelWatch
-		mark    bool
-		markAt  time.Duration
-		wantOut bool
+		name     string
+		watch    func(prof int64) database.ModelWatch
+		mark     bool
+		markAt   time.Duration
+		announce bool // the mark was announced already
+		wantOut  bool
+		// For a held mail, what the detection writes when the change it waits
+		// for confirms; the next run then mails both.
+		release  func(prof int64) database.ModelDetection
+		wantNext string
 	}{
-		{"pending soon", func(p int64) database.ModelWatch {
+		{name: "pending soon", watch: func(p int64) database.ModelWatch {
 			return database.ModelWatch{ProfileID: p, Pending: []database.ModelPending{{Model: "x", Kind: database.ModelChangeAdded, ConfirmAt: t0.Add(30 * time.Minute)}}}
-		}, false, 0, false},
-		{"pending later", func(p int64) database.ModelWatch {
+		}, release: func(p int64) database.ModelDetection {
+			return database.ModelDetection{
+				Watches: []database.ModelWatch{{ProfileID: p, Confirmed: []string{"x"}}},
+				Changes: []database.ModelChange{{ProfileID: p, Model: "x", Kind: database.ModelChangeAdded, CreatedAt: t0.Add(30 * time.Minute)}},
+			}
+		}, wantNext: "Neu: a, x"},
+		{name: "pending later", watch: func(p int64) database.ModelWatch {
 			return database.ModelWatch{ProfileID: p, Pending: []database.ModelPending{{Model: "x", Kind: database.ModelChangeAdded, ConfirmAt: t0.Add(2 * time.Hour)}}}
-		}, false, 0, true},
-		{"mark grace ending soon", func(p int64) database.ModelWatch {
-			return database.ModelWatch{ProfileID: p, Confirmed: []string{"x"}}
-		}, true, -15 * time.Minute, false},
+		}, wantOut: true},
+		{name: "mark grace ending soon", watch: confirmed("x"), mark: true, markAt: -15 * time.Minute,
+			release: func(p int64) database.ModelDetection {
+				return database.ModelDetection{
+					Announced: []string{"x"},
+					Changes:   []database.ModelChange{{ProfileID: p, Model: "x", Kind: database.ModelChangeRetiring, CreatedAt: t0.Add(45 * time.Minute)}},
+				}
+			}, wantNext: "Bald nicht mehr verfügbar: x\nNeu: a"},
+		// An announced mark has nothing more to come.
+		{name: "mark announced", watch: confirmed("x"), mark: true, markAt: -15 * time.Minute, announce: true, wantOut: true},
+		// A mark on a model the profile does not have is no change of its own.
+		{name: "mark on another model", watch: confirmed("y"), mark: true, markAt: -15 * time.Minute, wantOut: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			e := mailSetup(t, "hold"+strings.ReplaceAll(tc.name, " ", ""), "ann")
@@ -144,11 +169,51 @@ func TestMailerHoldsForAChangeAboutToConfirm(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
+			if tc.announce {
+				if err := e.s.ApplyModelDetection(ctx, database.ModelDetection{Announced: []string{"x"}}); err != nil {
+					t.Fatal(err)
+				}
+			}
 			e.run(t)
 			if got := e.rec.count() == 1; got != tc.wantOut {
-				t.Errorf("mail out = %v, want %v", got, tc.wantOut)
+				t.Fatalf("mail out = %v, want %v", got, tc.wantOut)
+			}
+			if tc.wantOut {
+				return
+			}
+
+			if c := changes(t, e.s); len(c) != 1 || c[0].Model != "a" {
+				t.Fatalf("unmailed after a held run = %+v, want a still waiting", c)
+			}
+			if err := e.s.ApplyModelDetection(ctx, tc.release(e.prof)); err != nil {
+				t.Fatal(err)
+			}
+			e.m.now = func() time.Time { return t0.Add(time.Hour) }
+			e.run(t)
+			if e.rec.count() != 1 {
+				t.Fatalf("sent %d once released, want 1", e.rec.count())
+			}
+			if !strings.Contains(e.rec.sent[0].Body, tc.wantNext) {
+				t.Errorf("mail lacks %q:\n%s", tc.wantNext, e.rec.sent[0].Body)
+			}
+			if c := changes(t, e.s); len(c) != 0 {
+				t.Errorf("unmailed after the release = %+v, want none", c)
 			}
 		})
+	}
+}
+
+// Changes nobody gets a mail for are settled all the same, so they are not
+// looked at again on every run.
+func TestMailerSettlesChangesWithoutRecipients(t *testing.T) {
+	e := mailSetup(t, "mail_nobody")
+	e.record(t, "a")
+	e.run(t)
+	if e.rec.count() != 0 {
+		t.Errorf("sent %d, want none", e.rec.count())
+	}
+	if c := changes(t, e.s); len(c) != 0 {
+		t.Errorf("unmailed = %+v, want none", c)
 	}
 }
 
