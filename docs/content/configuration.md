@@ -32,6 +32,7 @@ in:
 | `SMTP_FROM`          | no       | `noreply@example.com` | Sender address for expiry emails                   |
 | `SMTP_USERNAME`      | no       | —           | Only if the relay requires authentication                          |
 | `SMTP_PASSWORD`      | no       | —           | Only if the relay requires authentication                          |
+| `MODEL_CHANGE_MAIL`  | no       | `true`      | Mail users about changes to their models; see [Model change notices](concepts/model-changes.md). `false` keeps the popup but sends no such mail, for an instance where models are tried out |
 | `TZ`                 | no       | UTC in the container | Time zone the expiry emails give a key's expiry in, such as `Europe/Berlin`; they name it. The dashboard shows each reader's own time zone |
 | `METRICS_TOKEN`      | no       | —           | Bearer token `/metrics` requires. Without it the endpoint is open. See [Metrics](monitoring.md#metrics) |
 | `LOG_LEVEL`          | no       | `info`      | `debug`, `info`, `warn` or `error`                                 |

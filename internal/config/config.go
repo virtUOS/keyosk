@@ -32,6 +32,10 @@ type Config struct {
 	// is unique across everything connected to the gateway.
 	LiteLLMUserEmail bool
 
+	// ModelChangeMail sends the mails about model changes. False keeps the
+	// popup, the badge and the detection, but sends no such mail.
+	ModelChangeMail bool
+
 	OIDCIssuerURL    string
 	OIDCClientID     string
 	OIDCClientSecret string
@@ -190,6 +194,12 @@ func Load() (*Config, error) {
 		return nil, fmt.Errorf("LITELLM_USER_EMAIL must be true or false: %w", err)
 	}
 	cfg.LiteLLMUserEmail = userEmail
+
+	modelChangeMail, err := strconv.ParseBool(envOr("MODEL_CHANGE_MAIL", "true"))
+	if err != nil {
+		return nil, fmt.Errorf("MODEL_CHANGE_MAIL must be true or false: %w", err)
+	}
+	cfg.ModelChangeMail = modelChangeMail
 
 	cfg.OIDCExtraScopes = strings.Fields(os.Getenv("OIDC_EXTRA_SCOPES"))
 
