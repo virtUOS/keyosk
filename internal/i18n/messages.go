@@ -308,6 +308,11 @@ var messages = map[string]map[Lang]string{
 	"flash.period.invalid":  {DE: "Ungültiger Zeitraum", EN: "Invalid quota period"},
 	"flash.nokey":           {DE: "Diese Person hat keinen Schlüssel", EN: "User has no key"},
 	"flash.failed":          {DE: "Aktion fehlgeschlagen", EN: "Action failed"},
+
+	// ── Model change notices ────────────────────────────────────────────
+	"notice.retiring": {DE: "Bald nicht mehr verfügbar", EN: "Going away soon"},
+	"notice.removed":  {DE: "Nicht mehr verfügbar", EN: "No longer available"},
+	"notice.added":    {DE: "Neu", EN: "New"},
 }
 
 // T returns the message for key in lang, falling back to English and then to
