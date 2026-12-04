@@ -2,7 +2,9 @@ package handlers
 
 import (
 	"context"
+	"html"
 	"net/url"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -152,10 +154,30 @@ func TestPanelShowsTheModelsTab(t *testing.T) {
 	if err := store.SaveSettings(ctx, map[string]string{modelnotice.SettingSubjectEN: "Saved subject"}, "x", time.Now()); err != nil {
 		t.Fatal(err)
 	}
-	body, _ := renderPanel(t, a, token)
-	for _, want := range []string{`id="tab-models"`, `data-tab="models"`, `value="b"`, `value="Saved subject"`} {
+	body, lang := renderPanel(t, a, token)
+	body = html.UnescapeString(body)
+	for _, want := range []string{`id="tab-models"`, `data-tab="models"`, `value="b"`, `value="Saved subject"`,
+		`name="retiring" value="0"`, actingAdminEmail, i18n.T(lang, "admin.models.retiring")} {
 		if !strings.Contains(body, want) {
 			t.Errorf("panel lacks %q", want)
+		}
+	}
+}
+
+// admin.js looks up a .no-match row in every filtered table and throws when
+// there is none, which stops the whole script: no tab would open.
+func TestEveryFilteredTableHasANoMatchRow(t *testing.T) {
+	a, _, token := newModelsTestAdmin(t, "mfilter")
+	body, _ := renderPanel(t, a, token)
+	ids := regexp.MustCompile(`data-filter="([^"]+)"`).FindAllStringSubmatch(body, -1)
+	if len(ids) == 0 {
+		t.Fatal("no filter inputs found")
+	}
+	for _, m := range ids {
+		start := strings.Index(body, `id="`+m[1]+`"`)
+		end := strings.Index(body[start:], "</table>")
+		if start < 0 || end < 0 || !strings.Contains(body[start:start+end], "no-match") {
+			t.Errorf("table %s has no no-match row", m[1])
 		}
 	}
 }
