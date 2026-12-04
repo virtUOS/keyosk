@@ -252,6 +252,14 @@ func (u *UI) Dashboard(w http.ResponseWriter, r *http.Request) {
 	// appears in the URL; the query string carries only an opaque token.
 	newKey := u.flash.Take(su.User.ID, r.URL.Query().Get("k"))
 
+	// The model change popup would cover the new key, and closing it reloads
+	// the page, which loses the key for good. This page leaves it out; it is
+	// not recorded as seen, so it opens on the next page.
+	var modelNotice *modelNoticeView
+	if newKey == "" {
+		modelNotice = modelNoticeFor(r.Context(), u.store, su.User, lang, time.Now())
+	}
+
 	profileNotice := u.profileNotice(r.Context(), su.User, lang, expiryPending)
 
 	// A key the gateway does not have is marked, and the page says it does not
@@ -295,7 +303,7 @@ func (u *UI) Dashboard(w http.ResponseWriter, r *http.Request) {
 		ProfileError:    profileErr,
 		KeyError:        keyErr,
 		KeyMissing:      keyMissing,
-		ModelNotice:     modelNoticeFor(r.Context(), u.store, su.User, lang, time.Now()),
+		ModelNotice:     modelNotice,
 		RetiringModels:  announcedRetiring(r.Context(), u.store),
 	}); err != nil {
 		slog.Error("dashboard template", "err", err)

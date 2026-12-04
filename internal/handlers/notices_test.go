@@ -260,6 +260,34 @@ func TestNoticeSeenRefusesABadThrough(t *testing.T) {
 	}
 }
 
+// A new key is shown once, on the page the key flash leads to. The popup
+// would cover it, and closing the popup reloads the page, so the key would be
+// lost: that page leaves the popup out, and the next one opens it.
+func TestDashboardWithANewKeyLeavesThePopupOut(t *testing.T) {
+	ui, store, user, defID, _ := noticeSetup(t, "notice-newkey")
+	recordChanges(t, store, defID, change(defID, database.ModelChangeAdded, "m1", user.CreatedAt.Add(time.Minute)))
+	token, err := ui.flash.Put(user.ID, "sk-the-new-key")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	body := getPage(t, ui, ui.Dashboard, "/?k="+url.QueryEscape(token)).Body.String()
+	if !strings.Contains(body, "sk-the-new-key") {
+		t.Fatal("the page does not show the new key")
+	}
+	if strings.Contains(body, `id="model-notice"`) {
+		t.Error("the popup is on the page that shows the new key")
+	}
+	if got := reloadUser(t, store, user.ID); got.NoticesSeenThrough != 0 {
+		t.Errorf("NoticesSeenThrough = %d, want 0: the popup was not shown", got.NoticesSeenThrough)
+	}
+
+	body = getPage(t, ui, ui.Dashboard, "/").Body.String()
+	if !regexp.MustCompile(`<dialog id="model-notice"[^>]*\bdata-open\b`).MatchString(body) {
+		t.Error("the next page does not open the popup")
+	}
+}
+
 // The admin's wording is text, not markup, and keeps its line breaks.
 func TestPopupEscapesTheText(t *testing.T) {
 	ctx := context.Background()
