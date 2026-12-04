@@ -88,6 +88,14 @@ type User struct {
 	// it in the panel, or the operator with one command on the server.
 	IsAdmin bool `bun:"is_admin,notnull"`
 
+	// NoticesSeenThrough is the newest model change the user closed the
+	// popup on.
+	NoticesSeenThrough int64 `bun:"notices_seen_through,notnull"`
+
+	// NoticeNoteUntil ends the note in the corner of the page that follows
+	// the popup. Null means there is none.
+	NoticeNoteUntil *time.Time `bun:"notice_note_until"`
+
 	CreatedAt time.Time `bun:"created_at,notnull"`
 	UpdatedAt time.Time `bun:"updated_at,notnull"`
 }
