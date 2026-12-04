@@ -27,8 +27,9 @@ type modelNoticeView struct {
 // fails, which it logs: the page is never refused over it.
 //
 // It covers the changes to the user's profile since the account was created,
-// at most PopupWindow old. A retiring change whose mark an admin has since
-// taken back is left out: the model is not going away after all.
+// at most PopupWindow old. A retiring change is left out unless its model's
+// mark is there and announced: an admin who took the mark back took the
+// warning back, and one set again counts once it is announced again.
 func modelNoticeFor(ctx context.Context, store *database.Store, user *database.User,
 	lang i18n.Lang, now time.Time) *modelNoticeView {
 	if user == nil {
@@ -73,7 +74,7 @@ func modelNoticeFor(ctx context.Context, store *database.Store, user *database.U
 		}
 		marked := make(map[string]bool, len(marks))
 		for _, m := range marks {
-			marked[m.Model] = true
+			marked[m.Model] = m.Announced
 		}
 		kept := make([]database.ModelChange, 0, len(changes))
 		for _, c := range changes {

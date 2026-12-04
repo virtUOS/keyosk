@@ -169,13 +169,21 @@ func TestModelNoticeSkipsOldChanges(t *testing.T) {
 }
 
 // An admin who takes a mark back after it was announced takes the warning
-// back too.
+// back too. A mark set again counts once it is announced again, as the badge
+// does: until then the admin can still take it back unseen.
 func TestModelNoticeDropsUnmarkedRetiring(t *testing.T) {
 	ctx := context.Background()
 	_, store, user, defID, now := noticeSetup(t, "notice-unmarked")
 	if _, err := store.MarkModelRetiring(ctx, "m1", "admin", user.CreatedAt); err != nil {
 		t.Fatal(err)
 	}
+	announce := func() {
+		t.Helper()
+		if err := store.ApplyModelDetection(ctx, database.ModelDetection{Announced: []string{"m1"}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	announce()
 	recordChanges(t, store, defID, change(defID, database.ModelChangeRetiring, "m1", user.CreatedAt.Add(time.Minute)))
 	if _, err := store.UnmarkModelRetiring(ctx, "m1"); err != nil {
 		t.Fatal(err)
@@ -187,9 +195,14 @@ func TestModelNoticeDropsUnmarkedRetiring(t *testing.T) {
 	if _, err := store.MarkModelRetiring(ctx, "m1", "admin", user.CreatedAt); err != nil {
 		t.Fatal(err)
 	}
+	if v := modelNoticeFor(ctx, store, user, i18n.DE, now); v != nil {
+		t.Errorf("marked again, not yet announced: view = %+v, want nil", v)
+	}
+
+	announce()
 	v := modelNoticeFor(ctx, store, user, i18n.DE, now)
 	if v == nil || !v.Open || !reflect.DeepEqual(v.Retiring, []string{"m1"}) {
-		t.Errorf("with the mark: view = %+v, want the popup with m1 retiring", v)
+		t.Errorf("with the mark announced: view = %+v, want the popup with m1 retiring", v)
 	}
 }
 
