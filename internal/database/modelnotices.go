@@ -189,3 +189,178 @@ func (s *Store) RecordModelChanges(ctx context.Context, changes []ModelChange) e
 	}
 	return nil
 }
+
+// ModelChangeMail records that a user was mailed about a change.
+type ModelChangeMail struct {
+	bun.BaseModel `bun:"table:model_change_mails"`
+
+	ChangeID int64     `bun:"change_id,pk"`
+	UserID   int64     `bun:"user_id,pk"`
+	SentAt   time.Time `bun:"sent_at,notnull"`
+}
+
+// ModelChangeRecipient is a user a change is mailed to.
+type ModelChangeRecipient struct {
+	UserID int64
+	Email  string
+	Name   string
+}
+
+// UnmailedModelChanges returns the changes not yet marked as mailed, by ID.
+func (s *Store) UnmailedModelChanges(ctx context.Context) ([]ModelChange, error) {
+	var out []ModelChange
+	if err := s.db.NewSelect().Model(&out).Where("mailed_at IS NULL").Order("id").Scan(ctx); err != nil {
+		return nil, fmt.Errorf("list unmailed model changes: %w", err)
+	}
+	return out, nil
+}
+
+// ModelChangeRecipients are the users on the profile with a key that has not
+// expired at now and is not marked missing. For the default profile, users
+// with profile_id NULL count as well as those assigned it by ID.
+func (s *Store) ModelChangeRecipients(ctx context.Context, profileID int64, isDefault bool, now time.Time) ([]ModelChangeRecipient, error) {
+	var rows []struct {
+		ID    int64  `bun:"id"`
+		Email string `bun:"email"`
+		Name  string `bun:"name"`
+	}
+	err := s.db.NewSelect().
+		TableExpr("users AS u").
+		ColumnExpr("u.id AS id, u.email AS email, u.name AS name").
+		Join("JOIN api_keys AS k ON k.user_id = u.id").
+		Where("k.expires_at > ?", now).
+		Where("k.missing_since IS NULL").
+		Where("(u.profile_id = ? OR (? AND u.profile_id IS NULL))", profileID, isDefault).
+		GroupExpr("u.id").
+		Order("u.id").
+		Scan(ctx, &rows)
+	if err != nil {
+		return nil, fmt.Errorf("list model change recipients: %w", err)
+	}
+	out := make([]ModelChangeRecipient, 0, len(rows))
+	for _, r := range rows {
+		out = append(out, ModelChangeRecipient{UserID: r.ID, Email: r.Email, Name: r.Name})
+	}
+	return out, nil
+}
+
+// ModelChangeMailsSent returns, by user ID, which of the changes were mailed
+// to that user.
+func (s *Store) ModelChangeMailsSent(ctx context.Context, changeIDs []int64) (map[int64]map[int64]bool, error) {
+	out := map[int64]map[int64]bool{}
+	if len(changeIDs) == 0 {
+		return out, nil
+	}
+	var rows []ModelChangeMail
+	if err := s.db.NewSelect().Model(&rows).Where("change_id IN (?)", bun.In(changeIDs)).Scan(ctx); err != nil {
+		return nil, fmt.Errorf("list model change mails: %w", err)
+	}
+	for _, r := range rows {
+		if out[r.UserID] == nil {
+			out[r.UserID] = map[int64]bool{}
+		}
+		out[r.UserID][r.ChangeID] = true
+	}
+	return out, nil
+}
+
+// RecordModelChangeMail records that the user was mailed the changes. One
+// already recorded is left as it is.
+func (s *Store) RecordModelChangeMail(ctx context.Context, userID int64, changeIDs []int64, at time.Time) error {
+	if len(changeIDs) == 0 {
+		return nil
+	}
+	rows := make([]ModelChangeMail, 0, len(changeIDs))
+	for _, id := range changeIDs {
+		rows = append(rows, ModelChangeMail{ChangeID: id, UserID: userID, SentAt: at})
+	}
+	if _, err := s.db.NewInsert().Model(&rows).On("CONFLICT (change_id, user_id) DO NOTHING").Exec(ctx); err != nil {
+		return fmt.Errorf("record model change mail: %w", err)
+	}
+	return nil
+}
+
+// MarkModelChangesMailed settles the changes: they are not offered again.
+func (s *Store) MarkModelChangesMailed(ctx context.Context, ids []int64, at time.Time) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	if _, err := s.db.NewUpdate().Model((*ModelChange)(nil)).
+		Set("mailed_at = ?", at).Where("id IN (?)", bun.In(ids)).Exec(ctx); err != nil {
+		return fmt.Errorf("mark model changes mailed: %w", err)
+	}
+	return nil
+}
+
+// RecentModelChanges returns the profile's changes created after the given
+// time, oldest first.
+func (s *Store) RecentModelChanges(ctx context.Context, profileID int64, after time.Time) ([]ModelChange, error) {
+	var out []ModelChange
+	if err := s.db.NewSelect().Model(&out).
+		Where("profile_id = ?", profileID).Where("created_at > ?", after).
+		Order("id").Scan(ctx); err != nil {
+		return nil, fmt.Errorf("list recent model changes: %w", err)
+	}
+	return out, nil
+}
+
+// SetModelNoticeSeen raises notices_seen_through to throughID. Only when that
+// raises it does it set notice_note_until to noteUntil, so reopening the popup
+// and closing it again does not stretch the note.
+func (s *Store) SetModelNoticeSeen(ctx context.Context, userID, throughID int64, noteUntil time.Time) error {
+	if _, err := s.db.NewUpdate().Model((*User)(nil)).
+		Set("notices_seen_through = ?", throughID).
+		Set("notice_note_until = ?", noteUntil).
+		Where("id = ?", userID).Where("notices_seen_through < ?", throughID).Exec(ctx); err != nil {
+		return fmt.Errorf("set model notice seen: %w", err)
+	}
+	return nil
+}
+
+// DismissModelNoticeNote ends the corner note at the given time.
+func (s *Store) DismissModelNoticeNote(ctx context.Context, userID int64, at time.Time) error {
+	if _, err := s.db.NewUpdate().Model((*User)(nil)).
+		Set("notice_note_until = ?", at).Where("id = ?", userID).Exec(ctx); err != nil {
+		return fmt.Errorf("dismiss model notice note: %w", err)
+	}
+	return nil
+}
+
+// Settings returns the values saved under the keys; a key never saved is
+// absent.
+func (s *Store) Settings(ctx context.Context, keys ...string) (map[string]string, error) {
+	out := map[string]string{}
+	if len(keys) == 0 {
+		return out, nil
+	}
+	var rows []Setting
+	if err := s.db.NewSelect().Model(&rows).Where("key IN (?)", bun.In(keys)).Scan(ctx); err != nil {
+		return nil, fmt.Errorf("read settings: %w", err)
+	}
+	for _, r := range rows {
+		out[r.Key] = r.Value
+	}
+	return out, nil
+}
+
+// SaveSettings upserts the values in one transaction.
+func (s *Store) SaveSettings(ctx context.Context, values map[string]string, by string, at time.Time) error {
+	err := s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+		for k, v := range values {
+			if _, err := tx.NewInsert().
+				Model(&Setting{Key: k, Value: v, UpdatedAt: at, UpdatedBy: by}).
+				On("CONFLICT (key) DO UPDATE").
+				Set("value = EXCLUDED.value").
+				Set("updated_at = EXCLUDED.updated_at").
+				Set("updated_by = EXCLUDED.updated_by").
+				Exec(ctx); err != nil {
+				return fmt.Errorf("save setting %q: %w", k, err)
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return fmt.Errorf("save settings: %w", err)
+	}
+	return nil
+}

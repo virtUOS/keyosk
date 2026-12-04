@@ -201,3 +201,200 @@ func defaultProfileForNotices(t *testing.T, s *Store) *Profile {
 	}
 	return def
 }
+
+func TestModelChangeRecipients(t *testing.T) {
+	s := migratedStore(t, "mcr")
+	ctx := context.Background()
+	def := defaultProfileForNotices(t, s)
+	now := time.Now().UTC()
+	op := &Profile{Name: "other", CreatedAt: now, UpdatedAt: now}
+	if _, err := s.CreateProfile(ctx, op, nil); err != nil {
+		t.Fatal(err)
+	}
+
+	mk := func(name string, profile *int64, exp *time.Time) *User {
+		t.Helper()
+		u, err := s.GetOrCreateUser(ctx, "sub-"+name, name+"@x.y", name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if profile != nil {
+			if _, err := s.db.ExecContext(ctx, `UPDATE users SET profile_id = ? WHERE id = ?`, *profile, u.ID); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if exp != nil {
+			k := &APIKey{UserID: u.ID, KeyRef: "sk-" + name, KeyPrefix: "sk-" + name, ExpiresAt: *exp}
+			if err := s.ReplaceAPIKey(ctx, k); err != nil {
+				t.Fatal(err)
+			}
+			if name == "missing" {
+				if _, err := s.MarkKeyMissing(ctx, k.ID, u.ID, u.Email, "gone"); err != nil {
+					t.Fatal(err)
+				}
+			}
+		}
+		return u
+	}
+	valid := now.Add(24 * time.Hour)
+	past := now.Add(-time.Hour)
+	nullDefault := mk("nulldefault", nil, &valid)
+	byID := mk("byid", &def.ID, &valid)
+	other := mk("other", &op.ID, &valid)
+	mk("expired", nil, &past)
+	mk("missing", nil, &valid)
+	mk("nokey", nil, nil)
+
+	ids := func(rs []ModelChangeRecipient) map[int64]bool {
+		m := map[int64]bool{}
+		for _, r := range rs {
+			m[r.UserID] = true
+		}
+		return m
+	}
+	got, err := s.ModelChangeRecipients(ctx, def.ID, true, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m := ids(got); len(got) != 2 || !m[nullDefault.ID] || !m[byID.ID] {
+		t.Errorf("default recipients = %+v, want nulldefault and byid", got)
+	}
+	for _, r := range got {
+		if r.Email == "" || r.Name == "" {
+			t.Errorf("recipient lacks email or name: %+v", r)
+		}
+	}
+	got, err = s.ModelChangeRecipients(ctx, op.ID, false, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 1 || got[0].UserID != other.ID {
+		t.Errorf("other recipients = %+v, want only other", got)
+	}
+}
+
+func TestModelChangeMails(t *testing.T) {
+	s := migratedStore(t, "mcm")
+	ctx := context.Background()
+	def := defaultProfileForNotices(t, s)
+	now := time.Now().UTC()
+	u1, _ := s.GetOrCreateUser(ctx, "s1", "a@b.c", "A")
+	changes := []ModelChange{
+		{ProfileID: def.ID, Model: "m1", Kind: ModelChangeAdded, CreatedAt: now},
+		{ProfileID: def.ID, Model: "m2", Kind: ModelChangeAdded, CreatedAt: now},
+		{ProfileID: def.ID, Model: "m3", Kind: ModelChangeRemoved, CreatedAt: now},
+	}
+	if err := s.RecordModelChanges(ctx, changes); err != nil {
+		t.Fatal(err)
+	}
+	un, err := s.UnmailedModelChanges(ctx)
+	if err != nil || len(un) != 3 {
+		t.Fatalf("unmailed = %+v, %v", un, err)
+	}
+	c1, c2, c3 := un[0].ID, un[1].ID, un[2].ID
+	for i := 0; i < 2; i++ {
+		if err := s.RecordModelChangeMail(ctx, u1.ID, []int64{c1, c2}, now); err != nil {
+			t.Fatal(err)
+		}
+	}
+	sent, err := s.ModelChangeMailsSent(ctx, []int64{c1, c2, c3})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[int64]map[int64]bool{u1.ID: {c1: true, c2: true}}
+	if !reflect.DeepEqual(sent, want) {
+		t.Errorf("sent = %v, want %v", sent, want)
+	}
+	if err := s.MarkModelChangesMailed(ctx, []int64{c1}, now); err != nil {
+		t.Fatal(err)
+	}
+	un, err = s.UnmailedModelChanges(ctx)
+	if err != nil || len(un) != 2 || un[0].ID != c2 || un[1].ID != c3 {
+		t.Errorf("unmailed after = %+v, %v", un, err)
+	}
+}
+
+func TestRecentModelChanges(t *testing.T) {
+	s := migratedStore(t, "rmc")
+	ctx := context.Background()
+	def := defaultProfileForNotices(t, s)
+	now := time.Now().UTC()
+	op := &Profile{Name: "other", CreatedAt: now, UpdatedAt: now}
+	if _, err := s.CreateProfile(ctx, op, nil); err != nil {
+		t.Fatal(err)
+	}
+	err := s.RecordModelChanges(ctx, []ModelChange{
+		{ProfileID: def.ID, Model: "old", Kind: ModelChangeAdded, CreatedAt: now.Add(-40 * 24 * time.Hour)},
+		{ProfileID: def.ID, Model: "mid", Kind: ModelChangeAdded, CreatedAt: now.Add(-2 * 24 * time.Hour)},
+		{ProfileID: def.ID, Model: "new", Kind: ModelChangeRemoved, CreatedAt: now.Add(-time.Hour)},
+		{ProfileID: op.ID, Model: "elsewhere", Kind: ModelChangeAdded, CreatedAt: now.Add(-time.Hour)},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.RecentModelChanges(ctx, def.ID, now.Add(-30*24*time.Hour))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 2 || got[0].Model != "mid" || got[1].Model != "new" {
+		t.Errorf("recent = %+v, want mid then new", got)
+	}
+}
+
+func TestSetModelNoticeSeen(t *testing.T) {
+	s := migratedStore(t, "msn")
+	ctx := context.Background()
+	u, _ := s.GetOrCreateUser(ctx, "s1", "a@b.c", "A")
+	base := time.Now().UTC().Truncate(time.Second)
+	t1, t2, t3, t4, t5 := base.Add(1*time.Hour), base.Add(2*time.Hour), base.Add(3*time.Hour), base.Add(4*time.Hour), base.Add(5*time.Hour)
+
+	check := func(through int64, until time.Time) {
+		t.Helper()
+		got, err := s.GetUserByID(ctx, u.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got.NoticesSeenThrough != through || got.NoticeNoteUntil == nil || !got.NoticeNoteUntil.Equal(until) {
+			t.Errorf("seen through %d, note until %v; want %d, %v", got.NoticesSeenThrough, got.NoticeNoteUntil, through, until)
+		}
+	}
+	steps := []struct {
+		through int64
+		at      time.Time
+		wantID  int64
+		wantAt  time.Time
+	}{{5, t1, 5, t1}, {5, t2, 5, t1}, {3, t3, 5, t1}, {7, t4, 7, t4}}
+	for _, st := range steps {
+		if err := s.SetModelNoticeSeen(ctx, u.ID, st.through, st.at); err != nil {
+			t.Fatal(err)
+		}
+		check(st.wantID, st.wantAt)
+	}
+	if err := s.DismissModelNoticeNote(ctx, u.ID, t5); err != nil {
+		t.Fatal(err)
+	}
+	check(7, t5)
+}
+
+func TestSettings(t *testing.T) {
+	s := migratedStore(t, "set")
+	ctx := context.Background()
+	at := time.Now().UTC()
+	if err := s.SaveSettings(ctx, map[string]string{"a": "1", "b": "2"}, "admin@x", at); err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.Settings(ctx, "a", "b", "c")
+	if err != nil || !reflect.DeepEqual(got, map[string]string{"a": "1", "b": "2"}) {
+		t.Fatalf("settings = %v, %v", got, err)
+	}
+	if err := s.SaveSettings(ctx, map[string]string{"a": "9"}, "other@x", at.Add(time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	got, _ = s.Settings(ctx, "a", "b")
+	if got["a"] != "9" || got["b"] != "2" {
+		t.Errorf("after overwrite = %v", got)
+	}
+	if got, err := s.Settings(ctx); err != nil || len(got) != 0 {
+		t.Errorf("no keys = %v, %v", got, err)
+	}
+}
