@@ -259,7 +259,7 @@
     <h3 style="margin-top:1.5rem">{{T .Lang "dash.models"}} <button type="button" class="help" data-help="{{T .Lang "dash.models.help"}}">?</button></h3>
     <ul class="model-list">
       {{range .Models}}
-      <li><button type="button" class="model-copy" data-model="{{.}}"><code>{{.}}</code></button></li>
+      <li><button type="button" class="model-copy" data-model="{{.}}"><code>{{.}}</code></button>{{if index $.RetiringModels .}} <span class="badge badge-warn">{{T $.Lang "dash.models.retiring"}}</span>{{end}}</li>
       {{end}}
     </ul>
     {{/* Clicking a chip copies the bare name — what someone pasting into

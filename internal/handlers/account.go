@@ -4,6 +4,7 @@ import (
 	"html/template"
 	"log/slog"
 	"net/http"
+	"time"
 
 	"github.com/virtuos/keyosk/internal/database"
 	"github.com/virtuos/keyosk/internal/i18n"
@@ -23,10 +24,12 @@ type accountData struct {
 	Path      string
 	CSRFToken string
 	TitleKey  string
-	// User, IsAdmin and PrivacyNotice feed the shared header and footer.
+	// User, IsAdmin and PrivacyNotice feed the shared header and footer, and
+	// ModelNotice the model change notice in the footer.
 	User          *database.User
 	IsAdmin       bool
 	PrivacyNotice bool
+	ModelNotice   *modelNoticeView
 
 	// Langs and Themes are the choices the settings offer, besides the
 	// browser's. LangPref is the language chosen here, empty when the page
@@ -57,8 +60,9 @@ func (u *UI) Account(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/login", http.StatusFound)
 		return
 	}
+	lang := i18n.FromRequest(r)
 	if err := u.accountTmpl.Execute(w, accountData{
-		Lang:          i18n.FromRequest(r),
+		Lang:          lang,
 		Theme:         ThemeFromRequest(r),
 		Path:          r.URL.Path,
 		CSRFToken:     u.csrf.Token(w, r),
@@ -66,6 +70,7 @@ func (u *UI) Account(w http.ResponseWriter, r *http.Request) {
 		User:          su.User,
 		IsAdmin:       su.User.IsAdmin,
 		PrivacyNotice: hasPrivacyNotice(u.cfg),
+		ModelNotice:   modelNoticeFor(r.Context(), u.store, su.User, lang, time.Now()),
 		Langs:         i18n.Supported,
 		Themes:        Themes[1:],
 		LangPref:      langPref(r),

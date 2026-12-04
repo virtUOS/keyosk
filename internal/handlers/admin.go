@@ -222,11 +222,13 @@ type adminData struct {
 	Theme    Theme
 	Path     string
 	TitleKey string
-	// User, IsAdmin and PrivacyNotice feed the shared header and footer.
-	// IsAdmin is always true here, since the route is gated on it.
+	// User, IsAdmin and PrivacyNotice feed the shared header and footer, and
+	// ModelNotice the model change notice in the footer. IsAdmin is always
+	// true here, since the route is gated on it.
 	User            *database.User
 	IsAdmin         bool
 	PrivacyNotice   bool
+	ModelNotice     *modelNoticeView
 	AvailableModels []string
 	// DefaultKeyDays is the server-wide expiry a profile falls back to, shown
 	// so "default" in the table is a number rather than a mystery.
@@ -336,6 +338,7 @@ func (a *Admin) Panel(w http.ResponseWriter, r *http.Request) {
 		User:            user,
 		IsAdmin:         true,
 		PrivacyNotice:   hasPrivacyNotice(a.cfg),
+		ModelNotice:     modelNoticeFor(r.Context(), a.store, user, lang, time.Now()),
 		AvailableModels: available,
 		DefaultKeyDays:  a.cfg.KeyDurationDays,
 		Profiles:        profiles,

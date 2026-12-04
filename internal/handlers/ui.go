@@ -137,6 +137,12 @@ type dashboardData struct {
 	// the portal keeps for now: it may return, and is removed after the grace
 	// period. The page says so beside the key, which it cannot extend.
 	KeyMissing bool
+
+	// ModelNotice is the popup or corner note on a change to the user's
+	// models, nil for none. RetiringModels are the models whose retiring
+	// mark has been announced, badged in the model list.
+	ModelNotice    *modelNoticeView
+	RetiringModels map[string]bool
 }
 
 // audit records a self-service action, attributing it to the user themselves.
@@ -289,6 +295,8 @@ func (u *UI) Dashboard(w http.ResponseWriter, r *http.Request) {
 		ProfileError:    profileErr,
 		KeyError:        keyErr,
 		KeyMissing:      keyMissing,
+		ModelNotice:     modelNoticeFor(r.Context(), u.store, su.User, lang, time.Now()),
+		RetiringModels:  announcedRetiring(r.Context(), u.store),
 	}); err != nil {
 		slog.Error("dashboard template", "err", err)
 	}
