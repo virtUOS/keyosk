@@ -54,6 +54,11 @@ func TestModelNoticeEscapeAndDetails(t *testing.T) {
 	check(t, expect.Locator(dialog).ToBeHidden())
 	check(t, expect.Locator(note).ToBeVisible())
 
+	// Escape recorded the popup as seen: the next page does not open it.
+	goTo(t, page, "/account")
+	check(t, expect.Locator(dialog).ToBeHidden())
+	check(t, expect.Locator(note).ToBeVisible())
+
 	click(t, note.Locator("[data-open-notice]"))
 	check(t, expect.Locator(dialog).ToBeVisible())
 }
