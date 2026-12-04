@@ -169,6 +169,12 @@ const (
 	AuditProfileCreated = "profile.created"
 	AuditProfileUpdated = "profile.updated"
 	AuditProfileDeleted = "profile.deleted"
+
+	// The model's name goes in SubjectEmail, as the profile actions put the
+	// profile's.
+	AuditModelRetiring       = "model.retiring"
+	AuditModelRetiringUndone = "model.retiring_undone"
+	AuditNoticeTextsSaved    = "notices.texts_saved"
 )
 
 // AuditEvent is an append-only record of a key or profile change.

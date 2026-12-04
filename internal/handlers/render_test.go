@@ -170,9 +170,10 @@ func TestAdminTemplateRenders(t *testing.T) {
 	}
 	out := buf.String()
 	// create form + user profile form + one delete form (the default profile
-	// hides its own delete) + the Admins tab's grant form
-	if n := strings.Count(out, `name="csrf_token" value="TOK456"`); n != 4 {
-		t.Errorf("csrf fields rendered = %d, want 4", n)
+	// hides its own delete) + the Admins tab's grant form + the Models tab's
+	// wording form
+	if n := strings.Count(out, `name="csrf_token" value="TOK456"`); n != 5 {
+		t.Errorf("csrf fields rendered = %d, want 5", n)
 	}
 	// Quotas must render as spend in the deployment's own unit.
 	// Several windows must all appear, not just the first.
