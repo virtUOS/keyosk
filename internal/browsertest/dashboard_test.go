@@ -51,7 +51,9 @@ func TestDashboardStates(t *testing.T) {
 		}},
 		{"heavy", func(t *testing.T, page playwright.Page) {
 			check(t, expect.Locator(page.Locator(".quota-fill.quota-full")).ToHaveCount(1))
-			check(t, expect.Locator(page.Locator(".reset-at")).ToHaveText(regexp.MustCompile(`^(in \d+ (minute|minutes|hour|hours)|now)$`)))
+			// The daily window resets at midnight UTC. Within half an hour
+			// after midnight the reset is 23.5h+ away, which rounds to a day.
+			check(t, expect.Locator(page.Locator(".reset-at")).ToHaveText(regexp.MustCompile(`^(in \d+ (minute|minutes|hour|hours)|in 1 day|now)$`)))
 		}},
 		{"stacked", func(t *testing.T, page playwright.Page) {
 			check(t, expect.Locator(page.Locator(".quota-bar")).ToHaveCount(3))
