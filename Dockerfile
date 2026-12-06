@@ -32,7 +32,7 @@ RUN mkdir /out/data
 # ships CA certificates (outbound TLS to LiteLLM and the OIDC provider) and
 # time zone data (times render in the zone set via TZ). Pinned by digest of
 # the multi-arch index; Dependabot keeps it current.
-FROM gcr.io/distroless/static-debian13:latest@sha256:448810357cc8e67b7208988abdba0f5ec3d3aebee0a5b13eb624979792cffc0f
+FROM gcr.io/distroless/static-debian13:latest@sha256:4c2cd1dee442c9a99924a378c7c126fac8fef14771579ef567c3f2bdd7a5122a
 
 COPY --from=build /out/keyosk /usr/local/bin/keyosk
 
