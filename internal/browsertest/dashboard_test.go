@@ -146,8 +146,11 @@ func TestExpiryBadgeRoundsTheHoursDown(t *testing.T) {
 
 // The whole life of a key in the browser: generated and shown once, copied,
 // a regeneration declined and then confirmed, and deleted.
+//
+// Not parallel, like the other tests that read the clipboard: the browser's
+// contexts share one, and a test copying in between would change what this
+// one reads back.
 func TestKeyFlow(t *testing.T) {
-	t.Parallel()
 	page := loggedIn(t, "keyflow", pageOptions{clipboard: true})
 	var confirm atomic.Bool
 	var asked atomic.Value
@@ -216,8 +219,9 @@ func TestExampleSwitcherPersists(t *testing.T) {
 }
 
 // A model chip copies the bare name and switches the example to it.
+//
+// Not parallel, for the clipboard's sake: see TestKeyFlow.
 func TestModelChipCopiesName(t *testing.T) {
-	t.Parallel()
 	page := loggedIn(t, "student", pageOptions{clipboard: true})
 	chip := page.Locator(".model-copy[data-model='mock-large']")
 	click(t, chip)
