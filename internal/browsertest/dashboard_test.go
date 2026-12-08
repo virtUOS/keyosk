@@ -99,6 +99,65 @@ func TestDashboardStates(t *testing.T) {
 	}
 }
 
+// contrastJS measures, in the page, the WCAG contrast ratios of the nearly
+// full usage bar against its track and of a secondary button's border against
+// its card. A colour that is partly transparent is first laid over the one
+// behind it, so a transparent border counts as no border.
+const contrastJS = `() => {
+  const parse = s => s.match(/[\d.]+/g).map(Number);
+  const over = (fg, bg) => {
+    const [r, g, b, a = 1] = parse(fg), back = parse(bg);
+    return [r, g, b].map((v, i) => v * a + back[i] * (1 - a));
+  };
+  const lum = rgb => {
+    const c = rgb.map(v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  };
+  const ratio = (fg, bg) => {
+    const [hi, lo] = [lum(over(fg, bg)), lum(parse(bg))].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+  };
+  const style = el => getComputedStyle(el);
+  const bar = document.querySelector('.quota-bar');
+  const btn = document.querySelector('.card .btn-secondary');
+  return {
+    bar: ratio(style(bar.querySelector('.quota-full')).backgroundColor, style(bar).backgroundColor),
+    button: ratio(style(btn).borderTopColor, style(btn.closest('.card')).backgroundColor),
+  };
+}`
+
+// A nearly full usage bar and the secondary buttons stand out from what is
+// behind them by at least 3:1, as WCAG 2.1 asks of graphics and controls
+// (1.4.11), in both themes (#235, #236).
+func TestUsageBarAndSecondaryButtonsStandOut(t *testing.T) {
+	t.Parallel()
+	for _, scheme := range []*playwright.ColorScheme{playwright.ColorSchemeLight, playwright.ColorSchemeDark} {
+		t.Run(string(*scheme), func(t *testing.T) {
+			t.Parallel()
+			page := loggedIn(t, "heavy", pageOptions{colorScheme: scheme})
+			check(t, expect.Locator(page.Locator(".quota-fill.quota-full")).ToHaveCount(1))
+			got, err := page.Evaluate(contrastJS)
+			check(t, err)
+			for name, v := range got.(map[string]any) {
+				// A whole number, such as a ratio of exactly 1, comes back
+				// as an int.
+				var r float64
+				switch n := v.(type) {
+				case float64:
+					r = n
+				case int:
+					r = float64(n)
+				default:
+					t.Fatalf("%s contrast is %T %v", name, v, v)
+				}
+				if r < 3 {
+					t.Errorf("%s contrast %.2f:1, want at least 3:1", name, r)
+				}
+			}
+		})
+	}
+}
+
 // The page writes the moment a key expires in UTC, and the browser shows it
 // in the reader's own time zone, naming the zone (#187).
 func TestDashboardShowsTheExpiryInTheReadersZone(t *testing.T) {

@@ -92,6 +92,9 @@
   --alert-danger-bg: light-dark(#fbeaea, #2a0d0d); --alert-danger-border: light-dark(#e8aaaa, #6b1a1a); --alert-danger-text: light-dark(#a32424, #ef9a9a);
 
   --btn-sec-bg: light-dark(#e9e4d8, #2c3836); --btn-sec-text: light-dark(#2b3837, #d9d4c8);
+  /* The background alone is too close to a card's or the page's to show
+     where the button is; the border reaches 3:1 against both. */
+  --btn-sec-border: light-dark(#7d8784, #6b7875);
   --danger: light-dark(#c62828, #ef7070); --on-danger: light-dark(#ffffff, #1a0d0d);
   --input-bg: light-dark(#ffffff, #1f2827); --input-border: light-dark(#cfc9ba, #3a4846);
   --focus-ring: light-dark(rgba(30,122,110,.22), rgba(82,181,166,.3));
@@ -422,7 +425,7 @@ button, .btn {
 button:hover, .btn:hover { filter: brightness(.93); }
 
 .btn-primary   { background: var(--primary); color: var(--on-primary); }
-.btn-secondary { background: var(--btn-sec-bg); color: var(--btn-sec-text); }
+.btn-secondary { background: var(--btn-sec-bg); color: var(--btn-sec-text); border-color: var(--btn-sec-border); }
 .btn-danger    { background: var(--danger); color: var(--on-danger); }
 /* For a small destructive action repeated down a list, such as removing a
    quota window: a column of solid red buttons shouts over the form. */
@@ -989,8 +992,10 @@ a.tab-btn.active:hover { color: var(--primary); }
   transition: width .2s;
 }
 
+/* A nearly full bar must still stand out from its track: the alert border
+   red was 1.3:1 against it in the dark theme, and 1.7:1 in the light one. */
 .quota-fill.quota-full {
-  background: var(--alert-danger-border);
+  background: var(--danger);
 }
 
 /* ── Example request ────────────────────────────────────── */
