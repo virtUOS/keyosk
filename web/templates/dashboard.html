@@ -115,7 +115,10 @@
         {{if not .KeyMissing}}
         <form method="POST" action="/key/extend" data-once>
           <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
-          <button type="submit" class="btn btn-secondary">{{T .Lang "dash.extend"}} ({{T .Lang "dash.extend.until"}} <time class="local-time" datetime="{{.ExtendUntil.UTC.Format "2006-01-02T15:04:05Z07:00"}}">{{.ExtendUntil.UTC.Format "2006-01-02 15:04"}} UTC</time>)</button>
+          {{/* One span around the label: a button lays out its contents as flex
+               items, and the space between the text and the time would not
+               be drawn if they were two of them. */}}
+          <button type="submit" class="btn btn-secondary"><span>{{T .Lang "dash.extend"}} ({{T .Lang "dash.extend.until"}} <time class="local-time" datetime="{{.ExtendUntil.UTC.Format "2006-01-02T15:04:05Z07:00"}}">{{.ExtendUntil.UTC.Format "2006-01-02 15:04"}} UTC</time>)</span></button>
         </form>
         {{end}}
         <form method="POST" action="/key/generate" data-once
