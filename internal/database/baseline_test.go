@@ -40,10 +40,20 @@ func recordedAs(t *testing.T, s *Store, names []string) {
 	}
 }
 
-// A new database is built by the baseline alone.
-func TestNewDatabaseRecordsOnlyTheBaseline(t *testing.T) {
+// allMigrationNames returns the names of every migration, in the order a new
+// database runs them.
+func allMigrationNames() []string {
+	var names []string
+	for _, m := range migrations.Migrations.Sorted() {
+		names = append(names, m.Name)
+	}
+	return names
+}
+
+// A new database is built by the baseline and the migrations after it.
+func TestNewDatabaseRecordsEveryMigration(t *testing.T) {
 	s := migratedStore(t, t.Name())
-	if got, want := appliedMigrations(t, s), []string{migrations.BaselineName}; !slices.Equal(got, want) {
+	if got, want := appliedMigrations(t, s), allMigrationNames(); !slices.Equal(got, want) {
 		t.Errorf("applied migrations = %v, want %v", got, want)
 	}
 }
@@ -63,7 +73,7 @@ func TestBaselineTakesOverFromTheRelease(t *testing.T) {
 		if err := s.RunMigrations(ctx); err != nil {
 			t.Fatalf("RunMigrations on a 0.9.0 database: %v", err)
 		}
-		if got, want := appliedMigrations(t, s), []string{migrations.BaselineName}; !slices.Equal(got, want) {
+		if got, want := appliedMigrations(t, s), allMigrationNames(); !slices.Equal(got, want) {
 			t.Errorf("applied migrations = %v, want %v", got, want)
 		}
 	}
@@ -104,7 +114,7 @@ func TestDoubledRecordsStillCountAsTheRelease(t *testing.T) {
 	if err := s.RunMigrations(context.Background()); err != nil {
 		t.Fatalf("RunMigrations with a doubled record: %v", err)
 	}
-	if got, want := appliedMigrations(t, s), []string{migrations.BaselineName}; !slices.Equal(got, want) {
+	if got, want := appliedMigrations(t, s), allMigrationNames(); !slices.Equal(got, want) {
 		t.Errorf("applied migrations = %v, want %v", got, want)
 	}
 
@@ -125,16 +135,17 @@ func TestRecordsLeftByTheReleaseAfterTheTakeoverAreRemoved(t *testing.T) {
 	ctx := context.Background()
 	s := testStore(t, t.Name())
 	recordedAs(t, s, append([]string{migrations.BaselineName}, migrations.ReplacedByBaseline[:2]...))
-	before := dumpSchema(t, s.db)
 
 	if err := s.RunMigrations(ctx); err != nil {
 		t.Fatalf("RunMigrations after a 0.9.0 start on a taken-over database: %v", err)
 	}
-	if got, want := appliedMigrations(t, s), []string{migrations.BaselineName}; !slices.Equal(got, want) {
+	if got, want := appliedMigrations(t, s), allMigrationNames(); !slices.Equal(got, want) {
 		t.Errorf("applied migrations = %v, want %v", got, want)
 	}
-	if after := dumpSchema(t, s.db); after != before {
-		t.Errorf("removing the records changed the schema:\n%s", lineDiff(before, after))
+	// The database ends up like a new one.
+	fresh := dumpSchema(t, migratedStore(t, t.Name()+"Fresh").db)
+	if after := dumpSchema(t, s.db); after != fresh {
+		t.Errorf("the schema differs from a new database's:\n%s", lineDiff(fresh, after))
 	}
 }
 
@@ -179,7 +190,8 @@ func TestTakeOverChecksWithoutTheWriteLock(t *testing.T) {
 // the record included: bun unmarks a migration only once its Down has
 // succeeded, so the tables cannot be left without the record that built them.
 func TestBaselineCannotBeRolledBack(t *testing.T) {
-	s := migratedStore(t, t.Name())
+	s := testStore(t, t.Name())
+	migrateThrough(t, s, migrations.BaselineName)
 	before := dumpSchema(t, s.db)
 
 	if _, err := newMigrator(s.db, migrations.Migrations).Rollback(context.Background()); err == nil {

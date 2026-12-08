@@ -39,3 +39,22 @@ their budgets, until each key is updated again. If it has to be done, run
 unexpired key to the new users, which start with nothing spent. The old users
 are left in the gateway; don't delete them while another instance's keys still
 belong to them, as deleting a LiteLLM user also deletes its keys.
+
+## Replacing a key
+
+When someone generates a new key, Keyosk creates it in the gateway first,
+stores it, and only then revokes the old one, so that a failure never leaves
+them without a key. If the gateway does not answer the revocation, the old key
+would stay valid until it expired, with nothing in Keyosk left to revoke it
+by. So it is queued instead, and a background job tries again every 5
+minutes until the gateway no longer has the key (`key.old_revoked` in the
+audit log). A key that expires first is dropped from the queue, since the
+gateway refuses it anyway.
+
+Meanwhile the owner's dashboard says that the old key could not be revoked
+yet and may still work, and asks them to tell an admin if they replaced it
+because someone else knows it. The new key's `key.generated` entry in the
+audit log names the old key as not revoked yet. An admin who cannot wait for
+the gateway to come back can delete the old key in LiteLLM directly; the job
+then finds it gone. `keyosk_revocations_pending` counts the queue (see
+[Metrics](../monitoring.md#metrics)).

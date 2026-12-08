@@ -113,6 +113,7 @@ const (
 	JobProfileExpiry  = "profile_expiry"
 	JobLimitSync      = "limit_sync"
 	JobSessionCleanup = "session_cleanup"
+	JobKeyRevocation  = "key_revocation"
 )
 
 // JobStarted publishes the interval of a job whose loop is starting. Until
@@ -149,11 +150,10 @@ func init() {
 		KeysMarkedMissing.WithLabelValues(source)
 	}
 	// Session cleanup has no items; it either runs or fails as a whole.
-	for _, job := range []string{JobExpiryReminder, JobProfileExpiry, JobLimitSync} {
+	for _, job := range []string{JobExpiryReminder, JobProfileExpiry, JobLimitSync, JobKeyRevocation} {
 		jobItemFailures.WithLabelValues(job)
 	}
-	prometheus.MustRegister(missingKeys{prometheus.NewDesc("keyosk_keys_missing",
-		"Keys marked as missing from the gateway, waiting out the grace period.", nil, nil)})
+	prometheus.MustRegister(missingKeys, pendingRevocations)
 }
 
 // Handler serves the OpenMetrics format to scrapers that ask for it and falls
@@ -196,26 +196,44 @@ func SetKeyGauges(active, expiringWithin7d int) {
 	expiringKeys.Set(float64(expiringWithin7d))
 }
 
-// countMissing is what the keys_missing gauge reads on every scrape.
-var countMissing atomic.Pointer[func(context.Context) (int, error)]
+// The gauges counted from the database on every scrape, so they are exact
+// however and wherever the rows they count were added or removed.
+var (
+	missingKeys = newCountedGauge("keyosk_keys_missing",
+		"Keys marked as missing from the gateway, waiting out the grace period.")
+	pendingRevocations = newCountedGauge("keyosk_revocations_pending",
+		"Replaced keys whose revocation failed, waiting for the job that retries it.")
+)
 
 // CountMissingKeysWith sets how the keys_missing gauge counts the keys marked
-// as missing. It is counted on every scrape, so the gauge is exact however and
-// wherever a key was marked, unmarked or removed. Until it is set, the gauge
-// is left out.
+// as missing. Until it is set, the gauge is left out.
 func CountMissingKeysWith(count func(context.Context) (int, error)) {
-	countMissing.Store(&count)
+	missingKeys.count.Store(&count)
 }
 
-// missingKeys is the keys_missing gauge, counted when it is scraped.
-type missingKeys struct{ desc *prometheus.Desc }
+// CountPendingRevocationsWith sets how the revocations_pending gauge counts
+// the queued revocations. Until it is set, the gauge is left out.
+func CountPendingRevocationsWith(count func(context.Context) (int, error)) {
+	pendingRevocations.count.Store(&count)
+}
 
-func (m missingKeys) Describe(ch chan<- *prometheus.Desc) { ch <- m.desc }
+// countedGauge is a gauge counted when it is scraped.
+type countedGauge struct {
+	name  string
+	desc  *prometheus.Desc
+	count atomic.Pointer[func(context.Context) (int, error)]
+}
+
+func newCountedGauge(name, help string) *countedGauge {
+	return &countedGauge{name: name, desc: prometheus.NewDesc(name, help, nil, nil)}
+}
+
+func (g *countedGauge) Describe(ch chan<- *prometheus.Desc) { ch <- g.desc }
 
 // Collect leaves the gauge out of a scrape whose count fails, rather than
 // failing the scrape or reporting a count it does not have.
-func (m missingKeys) Collect(ch chan<- prometheus.Metric) {
-	count := countMissing.Load()
+func (g *countedGauge) Collect(ch chan<- prometheus.Metric) {
+	count := g.count.Load()
 	if count == nil {
 		return
 	}
@@ -223,10 +241,10 @@ func (m missingKeys) Collect(ch chan<- prometheus.Metric) {
 	defer cancel()
 	n, err := (*count)(ctx)
 	if err != nil {
-		slog.Error("metrics: count missing keys", "err", err)
+		slog.Error("metrics: count for a gauge", "metric", g.name, "err", err)
 		return
 	}
-	ch <- prometheus.MustNewConstMetric(m.desc, prometheus.GaugeValue, float64(n))
+	ch <- prometheus.MustNewConstMetric(g.desc, prometheus.GaugeValue, float64(n))
 }
 
 // statusRecorder captures the status code for the middleware.
