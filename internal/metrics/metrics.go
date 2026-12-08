@@ -113,6 +113,7 @@ const (
 	JobProfileExpiry  = "profile_expiry"
 	JobLimitSync      = "limit_sync"
 	JobSessionCleanup = "session_cleanup"
+	JobModelNotices   = "model_notices"
 )
 
 // JobStarted publishes the interval of a job whose loop is starting. Until
@@ -149,7 +150,7 @@ func init() {
 		KeysMarkedMissing.WithLabelValues(source)
 	}
 	// Session cleanup has no items; it either runs or fails as a whole.
-	for _, job := range []string{JobExpiryReminder, JobProfileExpiry, JobLimitSync} {
+	for _, job := range []string{JobExpiryReminder, JobProfileExpiry, JobLimitSync, JobModelNotices} {
 		jobItemFailures.WithLabelValues(job)
 	}
 	prometheus.MustRegister(missingKeys{prometheus.NewDesc("keyosk_keys_missing",

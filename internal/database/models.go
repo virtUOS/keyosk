@@ -88,6 +88,19 @@ type User struct {
 	// it in the panel, or the operator with one command on the server.
 	IsAdmin bool `bun:"is_admin,notnull"`
 
+	// NoticesSeenThrough is the newest model change the user closed the
+	// popup on.
+	NoticesSeenThrough int64 `bun:"notices_seen_through,notnull"`
+
+	// NoticesShownAfter is what NoticesSeenThrough was before the popup was
+	// last closed: that popup showed the changes after it, up to
+	// NoticesSeenThrough, and the note's Details shows them again.
+	NoticesShownAfter int64 `bun:"notices_shown_after,notnull"`
+
+	// NoticeNoteUntil ends the note in the corner of the page that follows
+	// the popup. Null means there is none.
+	NoticeNoteUntil *time.Time `bun:"notice_note_until"`
+
 	CreatedAt time.Time `bun:"created_at,notnull"`
 	UpdatedAt time.Time `bun:"updated_at,notnull"`
 }
@@ -161,6 +174,12 @@ const (
 	AuditProfileCreated = "profile.created"
 	AuditProfileUpdated = "profile.updated"
 	AuditProfileDeleted = "profile.deleted"
+
+	// The model's name goes in SubjectEmail, as the profile actions put the
+	// profile's.
+	AuditModelRetiring       = "model.retiring"
+	AuditModelRetiringUndone = "model.retiring_undone"
+	AuditNoticeTextsSaved    = "notices.texts_saved"
 )
 
 // AuditEvent is an append-only record of a key or profile change.

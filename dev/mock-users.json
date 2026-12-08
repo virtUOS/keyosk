@@ -77,6 +77,16 @@
     "name": "Leon Lapsed"
   },
   {
+    "sub": "notice",
+    "email": "notice@uni-osnabrueck.de",
+    "name": "Nina Notice"
+  },
+  {
+    "sub": "notice2",
+    "email": "notice2@uni-osnabrueck.de",
+    "name": "Noah Notice"
+  },
+  {
     "sub": "oezlem",
     "email": "oezlem.mueller-luedenscheidt@studentische-hilfskraefte.uni-osnabrueck.de",
     "name": "Özlem Müller-Lüdenscheidt"

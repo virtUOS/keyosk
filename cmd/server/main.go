@@ -20,6 +20,7 @@ import (
 	"github.com/virtuos/keyosk/internal/limitsync"
 	"github.com/virtuos/keyosk/internal/litellm"
 	"github.com/virtuos/keyosk/internal/metrics"
+	"github.com/virtuos/keyosk/internal/modelnotice"
 	"github.com/virtuos/keyosk/internal/notify"
 	oidcpkg "github.com/virtuos/keyosk/internal/oidc"
 	"github.com/virtuos/keyosk/internal/profileexpiry"
@@ -238,6 +239,18 @@ func main() {
 			Start(reminderCtx, 6*time.Hour)
 	}()
 
+	// Tell users when their profile's models go away, are gone or are new.
+	if !cfg.ModelChangeMail {
+		slog.Info("MODEL_CHANGE_MAIL is false: model change mails are off; the popup and the detection stay on")
+	}
+	noticesCtx, stopNotices := context.WithCancel(context.Background())
+	noticesDone := make(chan struct{})
+	go func() {
+		defer close(noticesDone)
+		modelnotice.NewJob(store, keys, notifier, cfg.FrontendURL, cfg.ModelChangeMail).
+			Start(noticesCtx, modelnotice.Interval)
+	}()
+
 	// Revert expired profile assignments. Every 15 minutes rather than hourly:
 	// a deadline an admin set for a particular date should take effect near
 	// midnight, not up to an hour into the next day.
@@ -308,6 +321,7 @@ func main() {
 
 	close(stopCleanup)
 	stopReminder()
+	stopNotices()
 	stopExpiry()
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
@@ -322,6 +336,8 @@ func main() {
 	// The reminder records a mail that went out despite the shutdown; wait
 	// for that too. It was stopped before the server, so this is short.
 	<-reminderDone
+	// The notices job records sent mails the same way.
+	<-noticesDone
 }
 
 // fatal logs err at error level and exits. log.Fatal would go through slog's

@@ -65,6 +65,7 @@
     <div class="tabs">
       <button type="button" class="tab-btn active" data-tab="profiles">{{T .Lang "admin.profiles"}}</button>
       <button type="button" class="tab-btn" data-tab="users">{{T .Lang "admin.users"}}</button>
+      <button type="button" class="tab-btn" data-tab="models">{{T .Lang "admin.models"}}</button>
       <button type="button" class="tab-btn" data-tab="admins">{{T .Lang "admin.admins"}}</button>
       <button type="button" class="tab-btn" data-tab="audit">{{T .Lang "admin.audit"}}</button>
     </div>
@@ -459,6 +460,84 @@
         <button type="submit" class="btn btn-primary">{{T .Lang "admin.admins.grant"}}</button>
       </form>
       {{end}}
+    </div>
+
+    <!-- ── Models tab ─────────────────────────────────────── -->
+    <div id="tab-models" class="tab-panel">
+      <div class="section-head">
+        <h2>{{T .Lang "admin.models"}}</h2>
+        <input type="search" class="table-filter" data-filter="models-table" autocomplete="off"
+               placeholder="{{T .Lang "admin.filter"}}" aria-label="{{T .Lang "admin.filter"}}">
+      </div>
+      <p class="text-muted" style="margin-bottom:1rem;font-size:.9rem">{{T .Lang "admin.models.note"}}</p>
+      <div class="table-wrap">
+        <table class="stack-lg" id="models-table">
+          <thead>
+            <tr>
+              <th>{{T .Lang "admin.models.col.model"}}</th>
+              <th>{{T .Lang "admin.models.col.profiles"}}</th>
+              <th>{{T .Lang "admin.models.col.status"}}</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {{range .ModelRows}}
+            <tr>
+              <td><code>{{.Name}}</code></td>
+              <td data-label="{{T $.Lang "admin.models.col.profiles"}}">{{range $i, $p := .Profiles}}{{if $i}}, {{end}}{{$p}}{{end}}</td>
+              <td class="cell-prose" data-label="{{T $.Lang "admin.models.col.status"}}">
+                {{if .Marked}}<span class="badge badge-warn">{{T $.Lang "admin.models.retiring"}}</span>
+                  <span class="text-muted">{{.MarkedAt}}, {{T $.Lang "admin.models.retiring.by"}} {{.MarkedBy}},
+                  {{if .Announced}}{{T $.Lang "admin.models.retiring.announced"}}{{else}}{{T $.Lang "admin.models.retiring.waiting"}}{{end}}</span><br>{{end}}
+                {{if .Pending}}<span class="text-muted">{{.Pending}}</span><br>{{end}}
+                {{if not .OnGateway}}<span class="text-faint">{{T $.Lang "admin.models.gone"}}</span>{{end}}
+              </td>
+              <td class="nowrap">
+                <form method="POST" action="/admin/models/retiring">
+                  <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+                  <input type="hidden" name="model" value="{{.Name}}">
+                  {{if .Marked}}
+                  <input type="hidden" name="retiring" value="0">
+                  <button type="submit" class="btn btn-sm btn-secondary">{{T $.Lang "admin.models.unmark"}}</button>
+                  {{else if .OnGateway}}
+                  <input type="hidden" name="retiring" value="1">
+                  <button type="submit" class="btn btn-sm btn-secondary">{{T $.Lang "admin.models.mark"}}</button>
+                  {{end}}
+                </form>
+              </td>
+            </tr>
+            {{else}}
+            <tr class="empty-row"><td colspan="4" class="text-faint" style="text-align:center">{{T $.Lang "admin.models.empty"}}</td></tr>
+            {{end}}
+            <tr class="empty-row no-match" hidden><td colspan="4" class="text-faint" style="text-align:center">{{T $.Lang "admin.filter.nomatch"}}</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="section-head" style="margin-top:1.5rem">
+        <h2>{{T .Lang "admin.models.wording"}}</h2>
+      </div>
+      <p class="text-muted" style="margin-bottom:1rem;font-size:.9rem">{{T .Lang "admin.models.wording.note"}}</p>
+      <form method="POST" action="/admin/notices/texts">
+        <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+        <div class="form-group">
+          <label for="nt-subject-de">{{T .Lang "admin.models.subject.de"}}</label>
+          <input type="text" id="nt-subject-de" name="subject_de" maxlength="200" required value="{{.NoticeTexts.SubjectDE}}">
+        </div>
+        <div class="form-group">
+          <label for="nt-text-de">{{T .Lang "admin.models.text.de"}}</label>
+          <textarea id="nt-text-de" name="text_de" rows="4" maxlength="4000" required>{{.NoticeTexts.TextDE}}</textarea>
+        </div>
+        <div class="form-group">
+          <label for="nt-subject-en">{{T .Lang "admin.models.subject.en"}}</label>
+          <input type="text" id="nt-subject-en" name="subject_en" maxlength="200" required value="{{.NoticeTexts.SubjectEN}}">
+        </div>
+        <div class="form-group">
+          <label for="nt-text-en">{{T .Lang "admin.models.text.en"}}</label>
+          <textarea id="nt-text-en" name="text_en" rows="4" maxlength="4000" required>{{.NoticeTexts.TextEN}}</textarea>
+        </div>
+        <button type="submit" class="btn btn-primary">{{T .Lang "admin.save"}}</button>
+      </form>
     </div>
 
     <!-- ── Audit tab ──────────────────────────────────────── -->

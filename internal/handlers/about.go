@@ -4,6 +4,7 @@ import (
 	"html/template"
 	"log/slog"
 	"net/http"
+	"time"
 
 	"github.com/virtuos/keyosk/internal/buildinfo"
 	"github.com/virtuos/keyosk/internal/database"
@@ -32,10 +33,12 @@ type aboutData struct {
 	Path      string
 	CSRFToken string
 	TitleKey  string
-	// User, IsAdmin and PrivacyNotice feed the shared header and footer.
+	// User, IsAdmin and PrivacyNotice feed the shared header and footer, and
+	// ModelNotice the model change notice in the footer.
 	User          *database.User
 	IsAdmin       bool
 	PrivacyNotice bool
+	ModelNotice   *modelNoticeView
 
 	Build buildinfo.Info
 	// CommitURL points to the commit on the project page, empty when the
@@ -57,8 +60,9 @@ func (u *UI) About(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/login", http.StatusFound)
 		return
 	}
+	lang := i18n.FromRequest(r)
 	if err := u.aboutTmpl.Execute(w, newAboutData(buildinfo.Get(), aboutData{
-		Lang:          i18n.FromRequest(r),
+		Lang:          lang,
 		Theme:         ThemeFromRequest(r),
 		Path:          r.URL.Path,
 		CSRFToken:     u.csrf.Token(w, r),
@@ -66,6 +70,7 @@ func (u *UI) About(w http.ResponseWriter, r *http.Request) {
 		User:          su.User,
 		IsAdmin:       su.User.IsAdmin,
 		PrivacyNotice: hasPrivacyNotice(u.cfg),
+		ModelNotice:   modelNoticeFor(r.Context(), u.store, su.User, lang, time.Now()),
 	})); err != nil {
 		slog.Error("about template", "err", err)
 	}

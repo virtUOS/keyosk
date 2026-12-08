@@ -10,6 +10,7 @@ import (
 	"github.com/virtuos/keyosk/internal/database"
 	"github.com/virtuos/keyosk/internal/i18n"
 	"github.com/virtuos/keyosk/internal/keyprovider"
+	"github.com/virtuos/keyosk/internal/modelnotice"
 )
 
 // English prose that slipped past the i18n pass renders identically in both
@@ -46,6 +47,10 @@ func TestDashboardHasNoUntranslatedProse(t *testing.T) {
 		CSRFToken:     "TOK",
 		PrivacyNotice: true,
 		ProfileError:  true,
+		// Open and Note are never both set; both here render every part.
+		ModelNotice: &modelNoticeView{Open: true, Note: true, Text: "Ein Hinweis.",
+			Lists: modelnotice.Lists{Retiring: []string{"a"}, Removed: []string{"b"}, Added: []string{"gpt-4o"}}},
+		RetiringModels: map[string]bool{"gpt-4o": true},
 	}
 	data.Usage.Incomplete = true
 
@@ -85,6 +90,9 @@ func TestDashboardRendersNoRawCatalogueKeys(t *testing.T) {
 		Models: []string{"gpt-4o"}, NewKey: "sk-new",
 		ExpiresInDays: 2, ExpiryUrgent: true, CSRFToken: "TOK",
 		BudgetUnit: "$", PrivacyNotice: true,
+		ModelNotice: &modelNoticeView{Open: true, Note: true, Text: "A note.",
+			Lists: modelnotice.Lists{Retiring: []string{"a"}, Removed: []string{"b"}, Added: []string{"gpt-4o"}}},
+		RetiringModels: map[string]bool{"gpt-4o": true},
 		Usage: usageReport{
 			Days:  []keyprovider.DailyUsage{{Day: "2026-08-25", Tokens: 204}},
 			Total: 204, Peak: 204,
@@ -114,7 +122,7 @@ func TestDashboardRendersNoRawCatalogueKeys(t *testing.T) {
 	}
 
 	// Catalogue keys are dotted lowercase identifiers like "dash.quota.used".
-	raw := regexp.MustCompile(`\b(dash|help|badge|admin|nav)\.[a-z][a-z.]*[a-z]\b`)
+	raw := regexp.MustCompile(`\b(dash|help|badge|admin|nav|notice)\.[a-z][a-z.]*[a-z]\b`)
 	if m := raw.FindAllString(text, -1); len(m) > 0 {
 		t.Errorf("template rendered raw catalogue keys (missing from messages.go): %v", m)
 	}

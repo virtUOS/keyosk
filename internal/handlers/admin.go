@@ -20,6 +20,7 @@ import (
 	"github.com/virtuos/keyosk/internal/keyprovider"
 	"github.com/virtuos/keyosk/internal/litellm"
 	"github.com/virtuos/keyosk/internal/metrics"
+	"github.com/virtuos/keyosk/internal/modelnotice"
 	"github.com/virtuos/keyosk/internal/session"
 	"github.com/virtuos/keyosk/web"
 )
@@ -221,11 +222,13 @@ type adminData struct {
 	Theme    Theme
 	Path     string
 	TitleKey string
-	// User, IsAdmin and PrivacyNotice feed the shared header and footer.
-	// IsAdmin is always true here, since the route is gated on it.
+	// User, IsAdmin and PrivacyNotice feed the shared header and footer, and
+	// ModelNotice the model change notice in the footer. IsAdmin is always
+	// true here, since the route is gated on it.
 	User            *database.User
 	IsAdmin         bool
 	PrivacyNotice   bool
+	ModelNotice     *modelNoticeView
 	AvailableModels []string
 	// DefaultKeyDays is the server-wide expiry a profile falls back to, shown
 	// so "default" in the table is a number rather than a mystery.
@@ -248,6 +251,10 @@ type adminData struct {
 	// LimitSync is the card saying whether keys carry their profiles'
 	// limits yet.
 	LimitSync limitSyncView
+	// ModelRows and NoticeTexts are the Models tab: the models with what is
+	// pending for them, and the wording of the change notices.
+	ModelRows   []modelRow
+	NoticeTexts modelnotice.Texts
 }
 
 // Panel renders the admin page with profile and user lists.
@@ -321,6 +328,8 @@ func (a *Admin) Panel(w http.ResponseWriter, r *http.Request) {
 	// timeout.
 	mctx, cancel := context.WithTimeout(r.Context(), a.upstreamTimeout)
 	defer cancel()
+	available := a.models.Models(mctx)
+	modelRows, noticeTexts := a.modelsTab(r.Context(), available, profiles, lang)
 	if err := a.tmpl.Execute(w, adminData{
 		Lang:            lang,
 		Theme:           ThemeFromRequest(r),
@@ -329,7 +338,8 @@ func (a *Admin) Panel(w http.ResponseWriter, r *http.Request) {
 		User:            user,
 		IsAdmin:         true,
 		PrivacyNotice:   hasPrivacyNotice(a.cfg),
-		AvailableModels: a.models.Models(mctx),
+		ModelNotice:     modelNoticeFor(r.Context(), a.store, user, lang, time.Now()),
+		AvailableModels: available,
 		DefaultKeyDays:  a.cfg.KeyDurationDays,
 		Profiles:        profiles,
 		Users:           users,
@@ -341,6 +351,8 @@ func (a *Admin) Panel(w http.ResponseWriter, r *http.Request) {
 		Candidates:      adminCandidates(rawUsers),
 		AdminGroup:      a.cfg.AdminGroup,
 		LimitSync:       a.limitSyncStatus(r.Context(), lang),
+		ModelRows:       modelRows,
+		NoticeTexts:     noticeTexts,
 	}); err != nil {
 		slog.Error("admin template", "err", err)
 	}

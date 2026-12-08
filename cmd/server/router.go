@@ -74,6 +74,8 @@ func newRouter(cfg *config.Config, ui *handlers.UI, admin *handlers.Admin, csrf 
 		r.Post("/key/generate", ui.GenerateKey)
 		r.Post("/key/extend", ui.ExtendKey)
 		r.Post("/key/delete", ui.DeleteKey)
+		r.Post("/notices/seen", ui.NoticeSeen)
+		r.Post("/notices/dismiss", ui.NoticeDismiss)
 	})
 
 	r.Route("/admin", func(r chi.Router) {
@@ -88,6 +90,8 @@ func newRouter(cfg *config.Config, ui *handlers.UI, admin *handlers.Admin, csrf 
 		r.Post("/users/{id}/key/revoke", admin.RevokeUserKey)
 		r.Post("/admins", admin.GrantAdmin)
 		r.Post("/admins/revoke", admin.RevokeAdmin)
+		r.Post("/models/retiring", admin.SetModelRetiring)
+		r.Post("/notices/texts", admin.SaveNoticeTexts)
 	})
 
 	// Scraped by the monitoring host, with METRICS_TOKEN when one is set.

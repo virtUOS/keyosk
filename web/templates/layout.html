@@ -1,7 +1,8 @@
 {{/*
   Page chrome shared by every page. The data passed in must carry Lang, Theme,
-  Path, CSRFToken, TitleKey, User, IsAdmin and PrivacyNotice; User is nil when
-  nobody is signed in (the privacy page is public).
+  Path, CSRFToken, TitleKey, User, IsAdmin, PrivacyNotice and ModelNotice;
+  User is nil when nobody is signed in (the privacy page is public), and
+  ModelNotice is nil when there is no change to the user's models to show.
 
   Each page opens with
     <html lang="{{.Lang}}"{{with .Theme}} data-theme="{{.}}"{{end}}>
@@ -88,5 +89,51 @@
 <footer>
   <a href="/privacy">{{T .Lang "nav.privacy"}}</a>
 </footer>
+{{end}}
+{{if .ModelNotice}}{{template "model-notice" .}}{{end}}
+{{end}}
+
+{{/* The change to the user's models (see notices.go): a popup on the first
+     page after the change, then a note in the corner for a few days, whose
+     Details button opens the popup again. Closing the popup in any way sends
+     the seen form, so it does not open again on the next page. Both forms
+     come back to this page. The script is included only with the markup it
+     works on. */}}
+{{define "model-notice"}}
+{{with .ModelNotice}}
+<dialog id="model-notice" class="dialog model-notice" aria-labelledby="model-notice-title"{{if .Open}} data-open{{end}}>
+  <h3 id="model-notice-title">{{T $.Lang "notice.title"}}</h3>
+  <p class="model-notice-text">{{.Text}}</p>
+  {{if .Retiring}}
+  <h4>{{T $.Lang "notice.retiring"}}</h4>
+  <ul class="model-notice-models">{{range .Retiring}}<li><code>{{.}}</code></li>{{end}}</ul>
+  {{end}}
+  {{if .Removed}}
+  <h4>{{T $.Lang "notice.removed"}}</h4>
+  <ul class="model-notice-models">{{range .Removed}}<li><code>{{.}}</code></li>{{end}}</ul>
+  {{end}}
+  {{if .Added}}
+  <h4>{{T $.Lang "notice.added"}}</h4>
+  <ul class="model-notice-models">{{range .Added}}<li><code>{{.}}</code></li>{{end}}</ul>
+  {{end}}
+  <form id="model-notice-seen" method="POST" action="/notices/seen" class="btn-row">
+    <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+    <input type="hidden" name="through" value="{{.Through}}">
+    <input type="hidden" name="next" value="{{$.Path}}">
+    <button type="submit" class="btn btn-primary">{{T $.Lang "notice.ok"}}</button>
+  </form>
+</dialog>
+{{if .Note}}
+<aside class="model-notice-note" role="status">
+  <span>{{T $.Lang "notice.note"}}</span>
+  <button type="button" class="btn btn-secondary btn-sm" data-open-notice>{{T $.Lang "notice.details"}}</button>
+  <form method="POST" action="/notices/dismiss">
+    <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+    <input type="hidden" name="next" value="{{$.Path}}">
+    <button type="submit" class="model-notice-dismiss" aria-label="{{T $.Lang "notice.dismiss"}}">×</button>
+  </form>
+</aside>
+{{end}}
+<script src="/static/notices.js"></script>
 {{end}}
 {{end}}

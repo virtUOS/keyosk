@@ -506,6 +506,55 @@ textarea { resize: vertical; min-height: 72px; }
 .dialog h3 { font-size: 1.05rem; font-weight: 600; margin-bottom: 1rem; }
 .dialog-sub { color: var(--text-muted); font-size: .85rem; margin: -.6rem 0 1rem; }
 
+/* ── Model change notice ────────────────────────────────── */
+/* The popup on a change to the user's models. The admin's wording is text,
+   and keeps the line breaks it was written with. */
+.model-notice-text { white-space: pre-line; margin-bottom: 1rem; }
+.model-notice h4 { font-size: .9rem; font-weight: 600; margin: .75rem 0 .4rem; }
+.model-notice-models {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+}
+.model-notice-models code {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: .85rem;
+  background: var(--key-bg);
+  border: 1px solid var(--key-border);
+  border-radius: 4px;
+  padding: .2rem .5rem;
+  word-break: break-all;
+}
+/* After the popup, a note in the lower right for a few days. Above the
+   sticky header's stacking order, below the popup, which is in the top
+   layer. */
+.model-notice-note {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  max-width: calc(100vw - 2rem);
+  padding: .45rem .45rem .45rem .9rem;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: var(--card-shadow);
+  font-size: .875rem;
+}
+.model-notice-dismiss {
+  padding: .15rem .55rem;
+  font-size: 1.1rem;
+  line-height: 1;
+  color: var(--text-muted);
+  background: none;
+}
+
 /* ── Tables ─────────────────────────────────────────────── */
 /* Cells wrap, so a description or a model list takes a few lines instead of
    one very long one; what must stay whole (dates, keys, buttons) is marked
