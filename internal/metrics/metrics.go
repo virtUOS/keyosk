@@ -114,6 +114,7 @@ const (
 	JobLimitSync      = "limit_sync"
 	JobSessionCleanup = "session_cleanup"
 	JobKeyRevocation  = "key_revocation"
+	JobAuditPrune     = "audit_prune"
 )
 
 // JobStarted publishes the interval of a job whose loop is starting. Until
