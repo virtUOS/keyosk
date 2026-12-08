@@ -23,6 +23,7 @@ import (
 	"github.com/virtuos/keyosk/internal/notify"
 	oidcpkg "github.com/virtuos/keyosk/internal/oidc"
 	"github.com/virtuos/keyosk/internal/profileexpiry"
+	"github.com/virtuos/keyosk/internal/revocation"
 	"github.com/virtuos/keyosk/internal/session"
 )
 
@@ -244,6 +245,11 @@ func main() {
 	expiryCtx, stopExpiry := context.WithCancel(context.Background())
 	go profileexpiry.NewRunner(store, keys, syncer.Kick).Start(expiryCtx, 15*time.Minute)
 
+	// Retry revoking replaced keys the gateway would not revoke at the time.
+	// Every 5 minutes: the owner may have replaced the key because it leaked.
+	revocationCtx, stopRevocation := context.WithCancel(context.Background())
+	go revocation.NewRunner(store, keys).Start(revocationCtx, 5*time.Minute)
+
 	// Bring keys in line with their profiles. Runs at startup, whenever an
 	// admin change asks for it, and on the interval to retry failed pushes.
 	syncCtx, stopSync := context.WithCancel(context.Background())
@@ -265,6 +271,7 @@ func main() {
 	}
 	refreshGauges()
 	metrics.CountMissingKeysWith(store.CountMissingKeys)
+	metrics.CountPendingRevocationsWith(store.CountPendingRevocations)
 
 	// Expire stale sessions periodically; previously this ran once at startup
 	// and rows accumulated for the lifetime of the process.
@@ -309,6 +316,7 @@ func main() {
 	close(stopCleanup)
 	stopReminder()
 	stopExpiry()
+	stopRevocation()
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 	if err := srv.Shutdown(shutdownCtx); err != nil {
