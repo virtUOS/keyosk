@@ -588,6 +588,7 @@ func (u *UI) ExtendKey(w http.ResponseWriter, r *http.Request) {
 			http.Redirect(w, r, "/", http.StatusFound)
 			return
 		}
+		metrics.KeyOperations.WithLabelValues("extend", "provider_error").Inc()
 		httpError(w, r, http.StatusInternalServerError, "Failed to extend key", err)
 		return
 	}
