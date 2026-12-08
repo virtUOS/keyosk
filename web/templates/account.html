@@ -26,6 +26,35 @@
     </dl>
   </div>
 
+  {{/* What the user is allowed, rather than what they used: the usage, with
+       each limit's share used up, is on the dashboard beside the key. */}}
+  <div class="card" id="profile">
+    <h2>{{T .Lang "dash.profile"}} <button type="button" class="help" data-help="{{T .Lang "dash.profile.help"}}">?</button></h2>
+    {{if .ProfileError}}
+    <div class="alert alert-danger">{{T .Lang "account.error.profile"}}</div>
+    {{else}}
+    <dl class="info-grid">
+      <dt>{{T .Lang "dash.name"}}</dt>
+      <dd>{{.ProfileName}}
+        {{if .ProfileNotice}}
+        <p class="text-muted" style="font-size:.85rem;margin-top:.25rem">{{.ProfileNotice}}</p>
+        {{end}}
+      </dd>
+      <dt>{{T .Lang "dash.usagelimit"}} <button type="button" class="help" data-help="{{T .Lang "dash.usagelimit.help"}}">?</button></dt>
+      <dd>
+        {{if .Quotas}}
+        {{range $i, $q := .Quotas}}{{if $i}}<br>{{end}}{{$q.Budget}} {{$q.Period}}{{if $q.PerKey}} <span class="text-muted">({{T $.Lang "dash.quota.perkey"}})</span>{{end}}{{end}}
+        {{else}}
+        {{T .Lang "dash.quota.unlimited"}}
+        {{end}}
+      </dd>
+    </dl>
+    {{if .Quotas}}
+    <p class="text-muted" style="margin-top:.75rem;font-size:.85rem">{{T .Lang "dash.quota.costnote"}}</p>
+    {{end}}
+    {{end}}
+  </div>
+
   <div class="card">
     <h2>{{T .Lang "account.appearance"}}</h2>
     {{/* A plain form post: the choice is rendered by the server, so the
@@ -62,5 +91,6 @@
 
 {{template "footer" .}}
 
+<script src="/static/help.js"></script>
 </body>
 </html>

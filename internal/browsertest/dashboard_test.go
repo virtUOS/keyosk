@@ -57,6 +57,11 @@ func TestDashboardStates(t *testing.T) {
 		}},
 		{"stacked", func(t *testing.T, page playwright.Page) {
 			check(t, expect.Locator(page.Locator(".quota-bar")).ToHaveCount(3))
+			goTo(t, page, "/account")
+			limits := page.Locator("#profile dd").Nth(1)
+			check(t, expect.Locator(limits).ToContainText("per hour"))
+			check(t, expect.Locator(limits).ToContainText("per day"))
+			check(t, expect.Locator(limits).ToContainText("per week"))
 		}},
 		{"restricted", func(t *testing.T, page playwright.Page) {
 			models := page.Locator(".model-copy")
@@ -81,14 +86,21 @@ func TestDashboardStates(t *testing.T) {
 			check(t, expect.Locator(page.GetByText("You don't have an API key yet.")).ToBeVisible())
 			check(t, expect.Locator(page.Locator("form[action='/key/generate'] button")).ToBeEnabled())
 		}},
+		// The profile, its deadline and its limits are on the account
+		// settings. The dashboard repeats only a deadline that takes the key.
 		{"guest", func(t *testing.T, page playwright.Page) {
-			check(t, expect.Locator(page.GetByText("Your key is deleted afterwards")).ToBeVisible())
+			check(t, expect.Locator(page.Locator(".alert-warning")).ToContainText("your key is deleted then"))
+			goTo(t, page, "/account")
+			check(t, expect.Locator(page.Locator("#profile")).ToContainText("Your key is deleted afterwards"))
 		}},
 		{"intern", func(t *testing.T, page playwright.Page) {
-			check(t, expect.Locator(page.GetByText(`You then move to the "Tight" profile.`)).ToBeVisible())
+			check(t, expect.Locator(page.Locator(".alert-warning")).ToHaveCount(0))
+			goTo(t, page, "/account")
+			check(t, expect.Locator(page.Locator("#profile")).ToContainText(`You then move to the "Tight" profile.`))
 		}},
 		{"lapsed", func(t *testing.T, page playwright.Page) {
-			check(t, expect.Locator(page.Locator("dl.info-grid").First()).ToContainText("default"))
+			goTo(t, page, "/account")
+			check(t, expect.Locator(page.Locator("#profile dl.info-grid")).ToContainText("default"))
 		}},
 	}
 	for _, tc := range cases {
