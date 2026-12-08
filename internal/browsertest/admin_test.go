@@ -207,6 +207,61 @@ func TestUserDialogShowsDeadline(t *testing.T) {
 	check(t, expect.Locator(dialog.Locator("select[name='after_expiry'] option:checked")).ToHaveText("Tight"))
 }
 
+// An address of the length common at the university is shown whole in the
+// users table, domain included; only an unusually long one is cut off. The
+// audit log, with two address columns, keeps a narrower cap (#186).
+func TestAdminTablesShowCommonAddressesWhole(t *testing.T) {
+	t.Parallel()
+	page := loggedIn(t, "admin", adminView)
+	goTo(t, page, "/admin#users")
+	overflows := func(cell playwright.Locator) bool {
+		t.Helper()
+		v, err := cell.Evaluate("el => el.scrollWidth > el.clientWidth", nil)
+		check(t, err)
+		return v.(bool)
+	}
+	width := func(cell playwright.Locator) float64 {
+		t.Helper()
+		v, err := cell.Evaluate("el => el.clientWidth", nil)
+		check(t, err)
+		switch n := v.(type) {
+		case int:
+			return float64(n)
+		case float64:
+			return n
+		}
+		t.Fatalf("clientWidth is %T", v)
+		return 0
+	}
+
+	// A double surname, 46 characters, in place of a seeded address. The
+	// width depends on the letters as much as on their number: under the
+	// old cap of 36ch this one was cut off by a few letters.
+	cell := userRow(page, "student").Locator(".clip")
+	_, err := cell.Evaluate("el => { el.textContent = 'katharina.schneider-hoffmann@uni-osnabrueck.de' }", nil)
+	check(t, err)
+	if overflows(cell) {
+		t.Error("a 46-character address is cut off")
+	}
+	// oezlem's 72 characters are still cut off rather than widening the
+	// column for every row.
+	oezlem := userRow(page, "oezlem").Locator(".clip")
+	if !overflows(oezlem) {
+		t.Error("a 72-character address is shown whole")
+	}
+	inUsers := width(oezlem)
+
+	goTo(t, page, "/admin#audit")
+	inAudit := page.Locator("#audit-table .clip").
+		Filter(playwright.LocatorFilterOptions{HasText: "oezlem."}).First()
+	if !overflows(inAudit) {
+		t.Error("a 72-character address is shown whole in the audit log")
+	}
+	if a, u := width(inAudit), inUsers; a >= u {
+		t.Errorf("the audit log cuts an address off at %vpx, the users table at %vpx; want it narrower", a, u)
+	}
+}
+
 // The filter box above the users hides the rows that do not contain the text,
 // says so when none does, and shows them all again when it is cleared.
 func TestUsersFilter(t *testing.T) {
