@@ -546,14 +546,21 @@ td.cell-prose { min-width: 14rem; }
 td.cell-menu { width: 1%; text-align: right; }
 /* An address stays on one line, but an unusually long one would widen its
    column for every row and squeeze the others into many lines. It is cut
-   off instead; the title shows it whole, and copying takes all of it. */
+   off instead; the title shows it whole, and copying takes all of it.
+   44ch leaves room for a double surname with "@uni-osnabrueck.de", so the
+   domain, which tells a university account from a guest one, is cut off
+   only for an unusually long address; much wider, and one such address
+   squeezes the other columns of the users table into more lines. */
 .clip {
   display: block;
-  max-width: 36ch;
+  max-width: 44ch;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* The audit log has two address columns beside its detail, so there they
+   keep a narrower cap, or the detail is pushed out of view. */
+.clip-narrow { max-width: 36ch; }
 /* An identifier is compared character by character, so it wraps rather than
    being cut off; a long one without hyphens may break anywhere. */
 td.cell-id { overflow-wrap: anywhere; }

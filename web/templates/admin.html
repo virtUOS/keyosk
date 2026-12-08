@@ -489,8 +489,8 @@
             <tr>
               <td class="nowrap">{{.CreatedAt.Format "2006-01-02 15:04"}}</td>
               <td class="nowrap" data-label="{{T $.Lang "admin.col.action"}}"><code>{{.Action}}</code></td>
-              <td data-label="{{T $.Lang "admin.col.actor"}}"><span class="clip" title="{{.ActorEmail}}">{{.ActorEmail}}</span></td>
-              <td data-label="{{T $.Lang "admin.col.subject"}}"><span class="clip" title="{{.SubjectEmail}}">{{.SubjectEmail}}</span></td>
+              <td data-label="{{T $.Lang "admin.col.actor"}}"><span class="clip clip-narrow" title="{{.ActorEmail}}">{{.ActorEmail}}</span></td>
+              <td data-label="{{T $.Lang "admin.col.subject"}}"><span class="clip clip-narrow" title="{{.SubjectEmail}}">{{.SubjectEmail}}</span></td>
               <td class="cell-prose text-muted" data-label="{{T $.Lang "admin.col.detail"}}">{{.Detail}}</td>
             </tr>
             {{else}}
