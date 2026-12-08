@@ -48,8 +48,9 @@ correct the cause without losing anything.
 The job metrics show whether the background jobs still run. The `task` label
 names the job: `expiry_reminder` (expiry notices, every 6 hours), `profile_expiry` (reverting
 temporary profile assignments, every 15 minutes), `limit_sync` (pushing
-profile limits to the gateway, every `LIMIT_SYNC_INTERVAL`) and
-`session_cleanup` (hourly). A run counts as a success when it gets through,
+profile limits to the gateway, every `LIMIT_SYNC_INTERVAL`),
+`session_cleanup` (hourly) and `audit_prune` (deleting audit events past
+`AUDIT_LOG_RETENTION_DAYS`, hourly; absent when the retention is `0`). A run counts as a success when it gets through,
 even if a single notice or key failed along the way; those failures are
 logged and retried. One alert covers all of them, firing when a job has not
 succeeded for two of its intervals, whether it stopped, keeps failing or is

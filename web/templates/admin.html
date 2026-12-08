@@ -471,7 +471,7 @@
                placeholder="{{T .Lang "admin.filter"}}" aria-label="{{T .Lang "admin.filter"}}">
       </div>
       <p class="text-muted" style="margin-bottom:1rem;font-size:.9rem">
-        {{T .Lang "admin.audit.note"}}
+        {{T .Lang "admin.audit.note"}}{{if .AuditRetentionDays}} {{printf (T .Lang "admin.audit.retention") .AuditRetentionDays}}{{end}}
       </p>
       <div class="table-wrap">
         <table class="stack-lg" id="audit-table">

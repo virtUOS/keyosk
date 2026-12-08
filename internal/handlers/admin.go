@@ -248,6 +248,9 @@ type adminData struct {
 	// LimitSync is the card saying whether keys carry their profiles'
 	// limits yet.
 	LimitSync limitSyncView
+	// AuditRetentionDays is how long the audit log keeps an event, zero for
+	// ever. The audit tab says so, since older events are gone for good.
+	AuditRetentionDays int
 }
 
 // Panel renders the admin page with profile and user lists.
@@ -341,6 +344,8 @@ func (a *Admin) Panel(w http.ResponseWriter, r *http.Request) {
 		Candidates:      adminCandidates(rawUsers),
 		AdminGroup:      a.cfg.AdminGroup,
 		LimitSync:       a.limitSyncStatus(r.Context(), lang),
+
+		AuditRetentionDays: a.cfg.AuditRetentionDays,
 	}); err != nil {
 		slog.Error("admin template", "err", err)
 	}

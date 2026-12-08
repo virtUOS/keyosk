@@ -15,7 +15,8 @@ The admin panel at `/admin` provides:
   manages them; see [Administrators](../administrators.md).
 - **Audit log** — the 500 most recent key and profile changes, recording who
   did what to whom. Rows outlive the key and user they describe, so revoking
-  does not erase the history. Changes nobody in Keyosk made, such as a profile
+  does not erase the history. They are deleted after
+  `AUDIT_LOG_RETENTION_DAYS`, 90 days by default. Changes nobody in Keyosk made, such as a profile
   deadline passing or a key found missing from the gateway (`key.missing`,
   and later `key.found` or `key.gone`), are recorded with `system` as the
   actor.

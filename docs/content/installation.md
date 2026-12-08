@@ -127,6 +127,27 @@ The database holds no usable API keys: a key is shown to its user once, and
 only its SHA-256 hash is stored, which LiteLLM accepts for revoking, updating
 and reporting on it. It does hold everyone's name, email address and profile.
 
+## Personal data
+
+For the deployment's privacy notice (`PRIVACY_NOTICE_FILE_DE` and
+`PRIVACY_NOTICE_FILE_EN`), this is what Keyosk keeps about people and for how
+long:
+
+- **Accounts.** Everyone who has signed in has one, with the name, email
+  address and subject the identity provider sent, their profile, and their
+  key's prefix and expiry. Keyosk does not delete accounts.
+- **The audit log.** Each key or profile change records the email address of
+  whoever made it and of the person whose key or profile it was. Events are
+  deleted after `AUDIT_LOG_RETENTION_DAYS`, 90 days by default, checked every
+  hour.
+- **Sessions.** A login session lasts `SESSION_DURATION` and is deleted within
+  an hour of ending.
+
+A backup holds the data as it was when it was made, so the notice should say
+how long backups are kept as well. The gateway keeps records of its own, such
+as each person's username and spend; see
+[Working with the LiteLLM gateway](concepts/gateway.md).
+
 ## Updating
 
 ```sh
