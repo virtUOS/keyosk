@@ -133,3 +133,42 @@ func TestListAPIKeys(t *testing.T) {
 		t.Fatalf("got %d keys, want 2", len(keys))
 	}
 }
+
+// Pruning deletes the events recorded before the cutoff, and only those
+// (#189).
+func TestDeleteAuditEventsBefore(t *testing.T) {
+	s := migratedStore(t, t.Name())
+	ctx := context.Background()
+	now := time.Now()
+	cutoff := now.AddDate(0, 0, -90)
+	for _, e := range []AuditEvent{
+		{CreatedAt: cutoff.Add(-24 * time.Hour), Detail: "old"},
+		{CreatedAt: cutoff.Add(-time.Second), Detail: "just old"},
+		{CreatedAt: cutoff.Add(time.Second), Detail: "just kept"},
+		{CreatedAt: now, Detail: "new"},
+	} {
+		e.Action, e.ActorEmail, e.SubjectEmail = AuditKeyGenerated, "a@b.c", "a@b.c"
+		if _, err := s.db.NewInsert().Model(&e).Exec(ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	n, err := s.DeleteAuditEventsBefore(ctx, cutoff)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n != 2 {
+		t.Errorf("deleted %d events, want 2", n)
+	}
+	events, err := s.ListAuditEvents(ctx, 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var kept []string
+	for _, e := range events {
+		kept = append(kept, e.Detail)
+	}
+	if fmt.Sprint(kept) != "[new just kept]" {
+		t.Errorf("kept %v, want the two events after the cutoff", kept)
+	}
+}

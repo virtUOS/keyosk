@@ -267,10 +267,16 @@ func main() {
 	metrics.CountMissingKeysWith(store.CountMissingKeys)
 
 	// Expire stale sessions periodically; previously this ran once at startup
-	// and rows accumulated for the lifetime of the process.
+	// and rows accumulated for the lifetime of the process. The audit log is
+	// pruned to its retention in the same loop, and once at startup, so a
+	// shorter retention takes effect with the restart that sets it.
 	stopCleanup := make(chan struct{})
 	metrics.JobStarted(metrics.JobSessionCleanup, time.Hour)
+	if cfg.AuditRetentionDays > 0 {
+		metrics.JobStarted(metrics.JobAuditPrune, time.Hour)
+	}
 	go func() {
+		pruneAuditLog(context.Background(), store, cfg.AuditRetentionDays, time.Now())
 		t := time.NewTicker(time.Hour)
 		defer t.Stop()
 		for {
@@ -281,6 +287,7 @@ func main() {
 				} else {
 					metrics.JobSucceeded(metrics.JobSessionCleanup)
 				}
+				pruneAuditLog(context.Background(), store, cfg.AuditRetentionDays, time.Now())
 				refreshGauges()
 			case <-stopCleanup:
 				return

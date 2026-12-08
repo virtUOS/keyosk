@@ -113,6 +113,7 @@ const (
 	JobProfileExpiry  = "profile_expiry"
 	JobLimitSync      = "limit_sync"
 	JobSessionCleanup = "session_cleanup"
+	JobAuditPrune     = "audit_prune"
 )
 
 // JobStarted publishes the interval of a job whose loop is starting. Until

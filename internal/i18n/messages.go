@@ -241,6 +241,7 @@ var messages = map[string]map[Lang]string{
 	"admin.nousers":          {DE: "Noch keine Benutzenden.", EN: "No users yet."},
 	"admin.noevents":         {DE: "Noch keine Ereignisse erfasst.", EN: "No events recorded yet."},
 	"admin.audit.note":       {DE: "Die 500 jüngsten Schlüssel- und Profiländerungen. Der Filter durchsucht nur diese.", EN: "The 500 most recent key and profile changes. The filter searches only these."},
+	"admin.audit.retention":  {DE: "Änderungen, die älter als %d Tage sind, werden gelöscht.", EN: "Changes older than %d days are deleted."},
 	"admin.filter":           {DE: "Filtern …", EN: "Filter…"},
 	"admin.filter.nomatch":   {DE: "Keine Einträge passen zum Filter.", EN: "No entries match the filter."},
 
