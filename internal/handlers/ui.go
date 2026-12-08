@@ -137,6 +137,10 @@ type dashboardData struct {
 	// the portal keeps for now: it may return, and is removed after the grace
 	// period. The page says so beside the key, which it cannot extend.
 	KeyMissing bool
+	// OldKeyPending reports that a key the user replaced could not be revoked
+	// yet, so it may still work. The page says so until the revocation job
+	// gets through.
+	OldKeyPending bool
 }
 
 // audit records a self-service action, attributing it to the user themselves.
@@ -248,6 +252,11 @@ func (u *UI) Dashboard(w http.ResponseWriter, r *http.Request) {
 
 	profileNotice := u.profileNotice(r.Context(), su.User, lang, expiryPending)
 
+	oldKeyPending, err := u.store.HasPendingRevocation(r.Context(), su.User.ID)
+	if err != nil {
+		slog.Error("check for a pending revocation", "user_id", su.User.ID, "err", err)
+	}
+
 	// A key the gateway does not have is marked, and the page says it does not
 	// work and offers a new one. The limit sync unmarks it if it returns and
 	// removes it after the grace period, so the page leaves the gateway alone
@@ -289,6 +298,7 @@ func (u *UI) Dashboard(w http.ResponseWriter, r *http.Request) {
 		ProfileError:    profileErr,
 		KeyError:        keyErr,
 		KeyMissing:      keyMissing,
+		OldKeyPending:   oldKeyPending,
 	}); err != nil {
 		slog.Error("dashboard template", "err", err)
 	}
@@ -521,16 +531,20 @@ func (u *UI) GenerateKey(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// The new key is stored; the old one is now unreferenced and safe to
-	// revoke. A failure here leaves a stale key that expires on its own.
+	// The new key is stored, so nothing refers to the old one any more: revoke
+	// it. If the gateway refuses, the old key is queued for the revocation job
+	// to retry, and the dashboard says meanwhile that it may still work.
+	detail := "key " + prefix
 	if existing != nil {
 		if delErr := u.keys.DeleteKey(r.Context(), existing.KeyRef); delErr != nil {
 			slog.Error("revoke replaced key", "key_prefix", existing.KeyPrefix, "err", delErr)
+			u.queueRevocation(r.Context(), su.User, existing, delErr)
+			detail += "; the previous key " + existing.KeyPrefix + " is not revoked yet"
 		}
 	}
 
 	metrics.KeyOperations.WithLabelValues("generate", "success").Inc()
-	u.audit(r, database.AuditKeyGenerated, su.User, "key "+prefix)
+	u.audit(r, database.AuditKeyGenerated, su.User, detail)
 
 	token, err := u.flash.Put(su.User.ID, key)
 	if err != nil {
@@ -539,6 +553,24 @@ func (u *UI) GenerateKey(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	http.Redirect(w, r, "/?k="+token, http.StatusFound)
+}
+
+// queueRevocation hands a replaced key the gateway would not revoke to the
+// revocation job. It has a budget of its own, since the failed call may have
+// used up the request's. If it cannot be queued either, the key stays valid
+// until it expires, as it did before the queue existed.
+func (u *UI) queueRevocation(ctx context.Context, user *database.User, old *database.APIKey, cause error) {
+	ctx, cancel := detachCtx(ctx)
+	defer cancel()
+	if err := u.store.QueueRevocation(ctx, &database.PendingRevocation{
+		UserID:       user.ID,
+		SubjectEmail: user.Email,
+		KeyRef:       old.KeyRef,
+		KeyPrefix:    old.KeyPrefix,
+		ExpiresAt:    old.ExpiresAt,
+	}, cause.Error()); err != nil {
+		slog.Error("queue the revocation of a replaced key", "key_prefix", old.KeyPrefix, "err", err)
+	}
 }
 
 // ExtendKey extends the user's key expiry by KEY_DURATION_DAYS from now.

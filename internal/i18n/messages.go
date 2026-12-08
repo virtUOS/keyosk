@@ -96,6 +96,7 @@ var messages = map[string]map[Lang]string{
 
 	"dash.newkey.warning": {DE: "Speichern Sie Ihren API-Schlüssel jetzt.", EN: "Save your API key now."},
 	"dash.newkey.note":    {DE: "Er wird nach dem Verlassen dieser Seite nicht erneut angezeigt.", EN: "It will not be shown again after you leave this page."},
+	"dash.oldkey.pending": {DE: "Ihr vorheriger API-Schlüssel konnte noch nicht widerrufen werden und funktioniert deshalb möglicherweise noch. Keyosk versucht es weiter. Haben Sie ihn ersetzt, weil jemand anderes ihn kennt, wenden Sie sich bitte an die Administration.", EN: "Your previous API key could not be revoked yet, so it may still work. Keyosk keeps trying. If you replaced it because someone else knows it, please tell an administrator."},
 
 	"dash.usage":                  {DE: "Schlüssel verwenden", EN: "Using your key"},
 	"dash.usage.note":             {DE: "Konfigurieren Sie Ihren KI-Client mit diesen Einstellungen:", EN: "Configure your AI client with these settings:"},

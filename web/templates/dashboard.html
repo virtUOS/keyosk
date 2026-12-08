@@ -33,6 +33,14 @@
   </div>
   {{end}}
 
+  {{if .OldKeyPending}}
+  {{/* The gateway would not revoke the key the current one replaced. The
+       revocation job retries it; until it gets through, the key may work. */}}
+  <div class="card">
+    <div class="alert alert-warning">{{T .Lang "dash.oldkey.pending"}}</div>
+  </div>
+  {{end}}
+
   <div class="card">
     <h2>{{T .Lang "dash.intro.title"}}</h2>
     <p class="text-muted" style="margin-bottom:.75rem">{{T .Lang "dash.intro.body"}}</p>

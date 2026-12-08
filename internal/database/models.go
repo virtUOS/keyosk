@@ -156,6 +156,10 @@ const (
 	AuditAdminGranted   = "admin.granted"
 	AuditAdminRevoked   = "admin.revoked"
 
+	// A key a new key replaced, whose revocation failed at the time, revoked
+	// by the job that retries it.
+	AuditOldKeyRevoked = "key.old_revoked"
+
 	// The profile actions name the profile as the subject, in SubjectEmail,
 	// and leave SubjectID empty: it always holds a user ID.
 	AuditProfileCreated = "profile.created"
@@ -188,6 +192,27 @@ type ExpiryNotice struct {
 	APIKeyID   int64     `bun:"api_key_id,notnull"`
 	DaysBefore int       `bun:"days_before,notnull"`
 	SentAt     time.Time `bun:"sent_at,notnull"`
+}
+
+// PendingRevocation is a key that a new key replaced but that the gateway
+// could not revoke at the time. The revocation job retries it until the
+// gateway has no such key or the key has expired.
+//
+// The owner's ID and address are copied, as in AuditEvent, so that the key is
+// still revoked, and the revocation recorded, after the account is gone.
+type PendingRevocation struct {
+	bun.BaseModel `bun:"table:pending_revocations"`
+
+	ID           int64      `bun:"id,pk,autoincrement"`
+	UserID       int64      `bun:"user_id,notnull"`
+	SubjectEmail string     `bun:"subject_email,notnull"`
+	KeyRef       string     `bun:"key_ref,notnull"`
+	KeyPrefix    string     `bun:"key_prefix,notnull"`
+	ExpiresAt    time.Time  `bun:"expires_at,notnull"`
+	CreatedAt    time.Time  `bun:"created_at,notnull"`
+	Attempts     int        `bun:"attempts,notnull"`
+	LastError    string     `bun:"last_error,notnull"`
+	LastTriedAt  *time.Time `bun:"last_tried_at"`
 }
 
 // ExpiringKey pairs a key with its owner, for the reminder job.
