@@ -120,6 +120,29 @@ func TestDashboardShowsTheExpiryInTheReadersZone(t *testing.T) {
 	check(t, expect.Locator(shown).ToHaveText(at.In(tokyo).Format("2006-01-02 15:04")+" GMT+9"))
 }
 
+// The Extend button reads "Extend (until <date>)" with a space before the date.
+// The button lays its contents out as flex items, and a space between two of
+// them is not drawn, so it is checked in the text as rendered (#237).
+func TestExtendButtonKeepsTheSpaceBeforeTheDate(t *testing.T) {
+	t.Parallel()
+	tokyo, err := time.LoadLocation("Asia/Tokyo")
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := loggedIn(t, "expiring", pageOptions{timezone: "Asia/Tokyo"})
+	button := page.Locator("form[action='/key/extend'] button")
+	attr, err := button.Locator("time").GetAttribute("datetime")
+	if err != nil {
+		t.Fatal(err)
+	}
+	at, err := time.Parse(time.RFC3339, attr)
+	if err != nil {
+		t.Fatalf("datetime %q: %v", attr, err)
+	}
+	want := "Extend (until " + at.In(tokyo).Format("2006-01-02 15:04") + " GMT+9)"
+	check(t, expect.Locator(button).ToHaveText(want, playwright.LocatorAssertionsToHaveTextOptions{UseInnerText: playwright.Bool(true)}))
+}
+
 // With less than a day left the badge counts the hours rounded down, as the
 // alert above it counts the days: 23.6 hours left are "in 23 hours", not
 // "in 1 day" under an alert that says less than a day.
