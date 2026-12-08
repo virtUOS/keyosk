@@ -33,6 +33,13 @@ updates:
     groups:
       dev-stack:
         patterns: ["*"]
+    ignore:
+      # A new Postgres major does not start on an existing dev volume.
+      - dependency-name: postgres
+        update-types: ["version-update:semver-major"]
+      # The dev stack follows LiteLLM's LTS line, chosen by hand.
+      - dependency-name: berriai/litellm-database
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
 
   # Zensical, which builds the website (docs/requirements.txt). It is
   # alpha software that changes often, so it is pinned and bumped here, where

@@ -58,8 +58,10 @@ services:
 
   # LiteLLM keeps keys, users and spend logs in Postgres; it has no other
   # database backend, and without one it refuses the routes the app uses.
+  # Postgres keeps its data in a directory per major version, so a new major
+  # does not start on an existing volume: Dependabot leaves majors alone.
   litellm-db:
-    image: postgres:19.0-alpine
+    image: postgres:18.7-alpine
     environment:
       POSTGRES_USER: litellm
       POSTGRES_PASSWORD: litellm
@@ -74,8 +76,11 @@ services:
 
   # The models in litellm-config.yaml reach no provider: they answer with a
   # canned response, which is enough to create spend for the dashboard.
+  # LiteLLM's LTS release line. Dependabot brings its patch releases; a newer
+  # LTS line is chosen by hand, since the version numbers do not say which
+  # minor releases are LTS.
   litellm:
-    image: ghcr.io/berriai/litellm-database:1.110.4
+    image: ghcr.io/berriai/litellm-database:v1.108.27
     command: ["--config", "/config.yaml", "--port", "4000"]
     environment:
       DATABASE_URL: postgresql://litellm:litellm@litellm-db:5432/litellm
