@@ -118,6 +118,7 @@ func TestExtendMarksAKeyTheGatewayNoLongerHas(t *testing.T) {
 	post(t, ui, ui.GenerateKey, "/key/generate")
 	fake.ExpiryErr = fmt.Errorf("LiteLLM /key/update returned 404: %w", keyprovider.ErrKeyNotFound)
 	before := missingKeyCount(t, metrics.SourceExtend)
+	failedBefore := keyOperations(t, "extend", "provider_error")
 
 	rec := post(t, ui, ui.ExtendKey, "/key/extend")
 	if rec.Code != http.StatusFound || rec.Header().Get("Location") != "/" {
@@ -131,6 +132,10 @@ func TestExtendMarksAKeyTheGatewayNoLongerHas(t *testing.T) {
 	}
 	if got := missingKeyCount(t, metrics.SourceExtend) - before; got != 1 {
 		t.Errorf("keys_missing{source=extend} rose by %v, want 1", got)
+	}
+	// A key the gateway no longer has is not a failure of the gateway.
+	if got := keyOperations(t, "extend", "provider_error") - failedBefore; got != 0 {
+		t.Errorf("key_operations{extend,provider_error} rose by %v, want 0", got)
 	}
 	fake.WindowsErr = errGone
 	body := getPage(t, ui, ui.Dashboard, "/").Body.String()
