@@ -1,5 +1,5 @@
 # Build
-FROM golang:1.27-alpine AS build
+FROM docker.io/library/golang:1.27-alpine AS build
 
 # CGO stays off, which keeps the binary static and the runtime image free of
 # libc concerns. The SQLite driver, modernc.org/sqlite, is pure Go and needs no
