@@ -59,7 +59,7 @@ services:
   # LiteLLM keeps keys, users and spend logs in Postgres; it has no other
   # database backend, and without one it refuses the routes the app uses.
   litellm-db:
-    image: postgres:19.0-alpine
+    image: docker.io/library/postgres:19.0-alpine
     environment:
       POSTGRES_USER: litellm
       POSTGRES_PASSWORD: litellm
@@ -105,7 +105,7 @@ services:
       start_period: 60s
 
   mailpit:
-    image: axllent/mailpit:v1.34.0
+    image: docker.io/axllent/mailpit:v1.34.0
     ports:
       - "1025:1025"
       - "8025:8025"
