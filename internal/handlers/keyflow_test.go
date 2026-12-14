@@ -21,6 +21,7 @@ import (
 	"github.com/virtuos/keyosk/internal/config"
 	"github.com/virtuos/keyosk/internal/database"
 	"github.com/virtuos/keyosk/internal/keyprovider"
+	"github.com/virtuos/keyosk/internal/metrics/metricstest"
 	"github.com/virtuos/keyosk/internal/session"
 )
 
@@ -265,6 +266,26 @@ func TestExtendKeyHidesProviderError(t *testing.T) {
 	fake.ExpiryErr = errors.New("LiteLLM /key/update returned 500: secret-body")
 	rec := post(t, ui, middleware.RequestID(http.HandlerFunc(ui.ExtendKey)).ServeHTTP, "/key/extend")
 	assertHidesError(t, rec, "secret-body")
+}
+
+// A gateway error on extend is counted, as generate and delete count theirs,
+// or the failed-operations panel and its alert never see one (#204).
+func TestExtendKeyCountsAProviderError(t *testing.T) {
+	ui, fake, _, _ := newTestUI(t, "kf5c")
+
+	post(t, ui, ui.GenerateKey, "/key/generate")
+	fake.ExpiryErr = errors.New("LiteLLM /key/update returned 500: gateway down")
+	before := keyOperations(t, "extend", "provider_error")
+	post(t, ui, ui.ExtendKey, "/key/extend")
+	if got := keyOperations(t, "extend", "provider_error") - before; got != 1 {
+		t.Errorf("key_operations{extend,provider_error} rose by %v, want 1", got)
+	}
+}
+
+// keyOperations reads the key operations counter for one action and outcome.
+func keyOperations(t *testing.T, action, outcome string) float64 {
+	t.Helper()
+	return metricstest.Counter(t, "keyosk_key_operations_total", `action="`+action+`",outcome="`+outcome+`"`)
 }
 
 func assertHidesError(t *testing.T, rec *httptest.ResponseRecorder, secret string) {
