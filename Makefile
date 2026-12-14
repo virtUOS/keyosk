@@ -7,6 +7,13 @@
 
 COMPOSE ?= $(if $(shell command -v docker 2>/dev/null),docker compose,podman compose)
 COMPOSE_FILE := dev/docker-compose.yml
+# Which LiteLLM the stack runs: `pinned`, the release the compose file names,
+# or `lts`, LiteLLM's LTS line (dev/litellm-lts.yml). CI tests against both.
+LITELLM ?= pinned
+ifeq ($(filter pinned lts,$(LITELLM)),)
+$(error LITELLM must be pinned or lts, not "$(LITELLM)")
+endif
+COMPOSE_FILES := -f $(COMPOSE_FILE)$(if $(filter lts,$(LITELLM)), -f dev/litellm-lts.yml)
 # Which services `make up` starts; empty means all of them.
 SERVICES ?=
 LITELLM_URL := http://localhost:4000
@@ -55,17 +62,17 @@ browser-install:
 # Readiness is polled here rather than left to `up --wait`, so it does not
 # depend on the compose implementation supporting that flag.
 up:
-	$(COMPOSE) -f $(COMPOSE_FILE) up -d $(SERVICES)
+	$(COMPOSE) $(COMPOSE_FILES) up -d $(SERVICES)
 	@echo "Waiting for LiteLLM (the first start takes a minute or two)..."
 	@for i in $$(seq 1 90); do \
 		curl -fs -o /dev/null $(LITELLM_URL)/health/readiness && exit 0; \
 		sleep 2; \
 	done; \
-	echo "LiteLLM did not become ready; see '$(COMPOSE) -f $(COMPOSE_FILE) logs litellm'"; \
+	echo "LiteLLM did not become ready; see '$(COMPOSE) $(COMPOSE_FILES) logs litellm'"; \
 	exit 1
 
 down:
-	$(COMPOSE) -f $(COMPOSE_FILE) down
+	$(COMPOSE) $(COMPOSE_FILES) down
 
 # An instance of its own on http://127.0.0.1:8090, filled with users, profiles,
 # keys and usage, until Ctrl-C. See dev/README.md.
