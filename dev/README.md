@@ -241,3 +241,10 @@ are deleted from LiteLLM again.
 `make check` runs everything CI runs, these tests included, and starts the
 stack first; run it before committing. CI runs the same targets on every push. `LITELLM_BASE_URL` and `LITELLM_MASTER_KEY` point
 them at another gateway, which then needs the same models.
+
+CI runs the end-to-end and browser tests twice: against the LiteLLM release
+`docker-compose.yml` names, which Dependabot moves to each new release, and
+against LiteLLM's LTS line, the `lts` tag in `litellm-lts.yml`. To run them
+against the LTS line here, add `LITELLM=lts`, as in `make check LITELLM=lts`.
+Both use the same volume, and each LiteLLM migrates the database to its own
+schema when it starts.

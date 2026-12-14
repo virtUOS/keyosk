@@ -1,0 +1,12 @@
+# Puts the dev stack's LiteLLM on LiteLLM's LTS line, on top of
+# docker-compose.yml: `make check LITELLM=lts`. CI runs the end-to-end and
+# browser tests against both, the release docker-compose.yml names, which
+# Dependabot moves to each new release, and this one.
+#
+# The lts tag is not pinned: it follows LiteLLM's newest LTS release, and so
+# moves to a new LTS line when LiteLLM starts one, which a pinned version
+# could not tell. A change there then fails CI before a deployment on the
+# LTS line meets it.
+services:
+  litellm:
+    image: ghcr.io/berriai/litellm-database:lts
