@@ -463,15 +463,13 @@
 
     <!-- ── Audit tab ──────────────────────────────────────── -->
     <div id="tab-audit" class="tab-panel">
-      {{/* No count here: only the latest events are loaded, so their number
-           would not be the size of the log. */}}
       <div class="section-head">
-        <h2>{{T .Lang "admin.audit"}}</h2>
+        <h2>{{T .Lang "admin.audit"}} <span class="count">({{len .Audit}})</span></h2>
         <input type="search" class="table-filter" data-filter="audit-table" autocomplete="off"
                placeholder="{{T .Lang "admin.filter"}}" aria-label="{{T .Lang "admin.filter"}}">
       </div>
       <p class="text-muted" style="margin-bottom:1rem;font-size:.9rem">
-        {{T .Lang "admin.audit.note"}}{{with .AuditRetention}} {{.}}{{end}}
+        {{.AuditNote}}
       </p>
       <div class="table-wrap">
         <table class="stack-lg" id="audit-table">
@@ -495,6 +493,11 @@
             </tr>
             {{else}}
             <tr class="empty-row"><td colspan="5" class="text-faint" style="text-align:center">{{T $.Lang "admin.noevents"}}</td></tr>
+            {{end}}
+            {{/* An empty-row, so that the filter leaves it visible: while
+                 filtering is when it matters that older events are not here. */}}
+            {{if .AuditCap}}
+            <tr class="empty-row audit-capped"><td colspan="5" class="text-faint" style="text-align:center">{{printf (T $.Lang "admin.audit.capped") (thousands .AuditCap)}}</td></tr>
             {{end}}
             <tr class="empty-row no-match" hidden><td colspan="5" class="text-faint" style="text-align:center">{{T $.Lang "admin.filter.nomatch"}}</td></tr>
           </tbody>

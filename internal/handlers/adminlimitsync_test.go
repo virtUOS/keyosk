@@ -63,6 +63,7 @@ func newSyncTestAdmin(t *testing.T, name string) (*Admin, *database.Store, strin
 	a.tmpl = parseAdminTemplate()
 	a.models = newModelCache(nil)
 	a.upstreamTimeout = pageUpstreamTimeout
+	a.auditCap = auditEventCap
 	a.csrf = csrf
 	a.sync = stub
 	return a, store, token, stub

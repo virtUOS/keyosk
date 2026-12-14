@@ -35,7 +35,15 @@ type Admin struct {
 	sync     LimitSync
 	// upstreamTimeout is how long the panel waits for the gateway's model list.
 	upstreamTimeout time.Duration
+	// auditCap is the most audit events the panel shows.
+	auditCap int
 }
+
+// auditEventCap bounds the audit tab. The retention keeps the log to a few
+// events per active user, about the size of the users table, which the panel
+// shows in full too. A retention of 0, or a burst such as a gateway incident
+// that records key.missing and key.found for every key, could outgrow a page.
+const auditEventCap = 10000
 
 // LimitSync is the background limit sync, as the admin pages use it: they
 // start a run after a change, and report how far it has got.
@@ -88,7 +96,8 @@ func NewAdmin(cfg *config.Config, store *database.Store, sessions *session.Manag
 	// when the provider cannot.
 	lister, _ := keys.(keyprovider.ModelLister)
 	return &Admin{cfg: cfg, store: store, sessions: sessions, keys: keys,
-		models: newModelCache(lister), tmpl: tmpl, csrf: csrf, sync: sync, upstreamTimeout: pageUpstreamTimeout}
+		models: newModelCache(lister), tmpl: tmpl, csrf: csrf, sync: sync, upstreamTimeout: pageUpstreamTimeout,
+		auditCap: auditEventCap}
 }
 
 // actor is the admin performing the current request, or nil when the session
@@ -248,18 +257,24 @@ type adminData struct {
 	// LimitSync is the card saying whether keys carry their profiles'
 	// limits yet.
 	LimitSync limitSyncView
-	// AuditRetention says how long the audit log keeps an event, since older
-	// events are gone for good; empty when every event is kept.
-	AuditRetention string
+	// AuditNote says which events the audit tab shows: those within the
+	// retention, since older ones are gone for good, or all of them.
+	AuditNote string
+	// AuditCap is the most events the audit tab shows, set only when the log
+	// holds more, so that the tab says it is cut off.
+	AuditCap int64
 }
 
-// auditRetentionNote is the audit tab's sentence on how long events are
-// kept, or nothing when the retention is zero and every event is kept.
-func auditRetentionNote(lang i18n.Lang, days int) string {
-	if days == 0 {
-		return ""
+// auditNote is the audit tab's sentence on which events it shows: those
+// within the retention, or every event when the retention is zero.
+func auditNote(lang i18n.Lang, days int) string {
+	switch days {
+	case 0:
+		return i18n.T(lang, "admin.audit.note.all")
+	case 1:
+		return i18n.T(lang, "admin.audit.note.one")
 	}
-	return fmt.Sprintf(i18n.T(lang, countKey("admin.audit.kept", days)), days)
+	return fmt.Sprintf(i18n.T(lang, "admin.audit.note"), days)
 }
 
 // Panel renders the admin page with profile and user lists.
@@ -310,9 +325,15 @@ func (a *Admin) Panel(w http.ResponseWriter, r *http.Request) {
 		users[i] = row
 	}
 
-	audit, err := a.store.ListAuditEvents(r.Context(), 500)
+	// One more than the cap tells whether the log goes on past it.
+	audit, err := a.store.ListAuditEvents(r.Context(), a.auditCap+1)
 	if err != nil {
 		slog.Error("list audit events", "err", err)
+	}
+	var auditCap int64
+	if len(audit) > a.auditCap {
+		audit = audit[:a.auditCap]
+		auditCap = int64(a.auditCap)
 	}
 	admins, err := a.store.ListAdmins(r.Context())
 	if err != nil {
@@ -354,7 +375,8 @@ func (a *Admin) Panel(w http.ResponseWriter, r *http.Request) {
 		AdminGroup:      a.cfg.AdminGroup,
 		LimitSync:       a.limitSyncStatus(r.Context(), lang),
 
-		AuditRetention: auditRetentionNote(lang, a.cfg.AuditRetentionDays),
+		AuditNote: auditNote(lang, a.cfg.AuditRetentionDays),
+		AuditCap:  auditCap,
 	}); err != nil {
 		slog.Error("admin template", "err", err)
 	}
