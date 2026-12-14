@@ -85,12 +85,31 @@ func TestMissingKeysGaugeCountsOnScrape(t *testing.T) {
 	}
 }
 
+// The queue of failed revocations is counted the same way, so a stuck queue
+// shows however the rows got there.
+func TestPendingRevocationsGaugeCountsOnScrape(t *testing.T) {
+	scrape := func() string {
+		rec := httptest.NewRecorder()
+		metrics.Handler().ServeHTTP(rec, httptest.NewRequest("GET", "/metrics", nil))
+		return rec.Body.String()
+	}
+	metrics.CountPendingRevocationsWith(func(context.Context) (int, error) { return 2, nil })
+	if body := scrape(); !strings.Contains(body, "\nkeyosk_revocations_pending 2\n") {
+		t.Errorf("gauge does not report 2:\n%s", body)
+	}
+	metrics.CountPendingRevocationsWith(func(context.Context) (int, error) { return 0, errors.New("database is locked") })
+	if body := scrape(); strings.Contains(body, "\nkeyosk_revocations_pending ") {
+		t.Errorf("gauge reported despite a failed count:\n%s", body)
+	}
+}
+
 // OpenMetrics names a counter's family without its _total suffix, so a counter
 // foo_total and a gauge foo would be one family declared twice, against the
 // spec and easily confused in a query. The Go runtime's own metrics have such
 // pairs; Keyosk's do not.
 func TestOpenMetricsFamiliesAreUnique(t *testing.T) {
 	metrics.CountMissingKeysWith(func(context.Context) (int, error) { return 0, nil })
+	metrics.CountPendingRevocationsWith(func(context.Context) (int, error) { return 0, nil })
 	req := httptest.NewRequest("GET", "/metrics", nil)
 	req.Header.Set("Accept", "application/openmetrics-text; version=1.0.0")
 	rec := httptest.NewRecorder()
@@ -177,7 +196,7 @@ func TestRequireTokenEmptyLetsEveryoneThrough(t *testing.T) {
 // Item failures are pre-registered for the jobs that have items, so a
 // dashboard shows zero rather than "no data" before the first failure.
 func TestJobItemFailureSeriesPreRegistered(t *testing.T) {
-	for _, job := range []string{metrics.JobExpiryReminder, metrics.JobProfileExpiry, metrics.JobLimitSync} {
+	for _, job := range []string{metrics.JobExpiryReminder, metrics.JobProfileExpiry, metrics.JobLimitSync, metrics.JobKeyRevocation} {
 		rec := httptest.NewRecorder()
 		metrics.Handler().ServeHTTP(rec, httptest.NewRequest("GET", "/metrics", nil))
 		if want := `keyosk_job_item_failures_total{task="` + job + `"} `; !strings.Contains(rec.Body.String(), want) {
