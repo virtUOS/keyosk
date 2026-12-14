@@ -253,7 +253,8 @@ func TestUsersFilter(t *testing.T) {
 }
 
 // The filter box above the audit log keeps only the events containing the
-// text, and shows that nothing matches.
+// text, and shows that nothing matches. The heading counts the events, and
+// while the filter hides some, how many are left of all.
 func TestAuditFilter(t *testing.T) {
 	t.Parallel()
 	page := loggedIn(t, "admin", adminView)
@@ -261,9 +262,11 @@ func TestAuditFilter(t *testing.T) {
 	box := page.Locator("#tab-audit .table-filter")
 	rows := page.Locator("#tab-audit tbody tr:not(.empty-row)")
 	visible := page.Locator("#tab-audit tbody tr:not(.empty-row):visible")
+	count := page.Locator("#tab-audit h2 .count")
 
 	all, err := rows.Count()
 	check(t, err)
+	check(t, expect.Locator(count).ToHaveText(fmt.Sprintf("(%d)", all)))
 	check(t, box.Fill("profile_expired"))
 	n, err := visible.Count()
 	check(t, err)
@@ -273,6 +276,7 @@ func TestAuditFilter(t *testing.T) {
 	for i := 0; i < n; i++ {
 		check(t, expect.Locator(visible.Nth(i)).ToContainText("profile_expired"))
 	}
+	check(t, expect.Locator(count).ToHaveText(fmt.Sprintf("(%d / %d)", n, all)))
 
 	check(t, box.Fill("no such event"))
 	check(t, expect.Locator(page.Locator("#tab-audit .no-match")).ToBeVisible())
@@ -280,6 +284,7 @@ func TestAuditFilter(t *testing.T) {
 
 	check(t, box.Fill(""))
 	check(t, expect.Locator(visible).ToHaveCount(all))
+	check(t, expect.Locator(count).ToHaveText(fmt.Sprintf("(%d)", all)))
 }
 
 // A duplicated period is reported as such, and the duplicate stays out of

@@ -244,9 +244,10 @@ var messages = map[string]map[Lang]string{
 	"admin.noprofiles":       {DE: "Noch keine Profile.", EN: "No profiles yet."},
 	"admin.nousers":          {DE: "Noch keine Benutzenden.", EN: "No users yet."},
 	"admin.noevents":         {DE: "Noch keine Ereignisse erfasst.", EN: "No events recorded yet."},
-	"admin.audit.note":       {DE: "Die 500 jüngsten Schlüssel- und Profiländerungen. Der Filter durchsucht nur diese.", EN: "The 500 most recent key and profile changes. The filter searches only these."},
-	"admin.audit.kept":       {DE: "Änderungen, die älter als %d Tage sind, werden gelöscht.", EN: "Changes older than %d days are deleted."},
-	"admin.audit.kept.one":   {DE: "Änderungen, die älter als %d Tag sind, werden gelöscht.", EN: "Changes older than %d day are deleted."},
+	"admin.audit.note":       {DE: "Schlüssel- und Profiländerungen der letzten %d Tage; ältere werden gelöscht.", EN: "Key and profile changes from the last %d days; older ones are deleted."},
+	"admin.audit.note.one":   {DE: "Schlüssel- und Profiländerungen des letzten Tages; ältere werden gelöscht.", EN: "Key and profile changes from the last day; older ones are deleted."},
+	"admin.audit.note.all":   {DE: "Alle Schlüssel- und Profiländerungen.", EN: "All key and profile changes."},
+	"admin.audit.capped":     {DE: "Nur die %s jüngsten Änderungen werden angezeigt.", EN: "Only the %s most recent changes are shown."},
 	"admin.filter":           {DE: "Filtern …", EN: "Filter…"},
 	"admin.filter.nomatch":   {DE: "Keine Einträge passen zum Filter.", EN: "No entries match the filter."},
 
