@@ -437,3 +437,37 @@ func TestUnchangedLoginLeavesTheKey(t *testing.T) {
 		t.Errorf("pending = %+v, want nothing", got)
 	}
 }
+
+// Upgrading marks every key once, so the limit sync pushes each of them. The
+// push is what restricts a key to the model routes (#257): without the mark,
+// a key issued before the portal set the restriction would keep the gateway's
+// management routes until its profile next changed.
+func TestUpgradeMarksEveryKeyForALimitSync(t *testing.T) {
+	// The last migration of the release before the restriction.
+	const before = "20261208"
+
+	s := testStore(t, t.Name())
+	ctx := context.Background()
+	migrateThrough(t, s, before)
+	if err := s.SeedDefaultProfile(ctx); err != nil {
+		t.Fatal(err)
+	}
+	def, err := s.GetDefaultProfile(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := &limitSyncFixture{s: s, ctx: ctx, def: def}
+	_, k := f.addUserWithKey(t, "sub-a", "a@example.com")
+	f.markSynced(t, k, def)
+	if got := f.pending(t); len(got) != 0 {
+		t.Fatalf("pending before the upgrade = %+v, want nothing", got)
+	}
+
+	if err := s.RunMigrations(ctx); err != nil {
+		t.Fatal(err)
+	}
+
+	if got := f.pending(t); len(got) != 1 {
+		t.Errorf("pending after the upgrade = %d keys, want 1", len(got))
+	}
+}

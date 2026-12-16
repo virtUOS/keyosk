@@ -48,7 +48,23 @@ type KeyParams struct {
 	BudgetLimits   []BudgetWindow `json:"budget_limits,omitempty"`
 	UserID         string         `json:"user_id,omitempty"`
 	Duration       string         `json:"duration,omitempty"`
+	// AllowedRoutes is set by CreateKey, never by its caller.
+	AllowedRoutes []string `json:"allowed_routes,omitempty"`
 }
+
+// modelRoutes is all a key from the portal may call: LiteLLM's name for the
+// routes that serve models, such as chat, embeddings and the model list. It is
+// what the "AI APIs" key type in LiteLLM's UI sets.
+//
+// LiteLLM's default is no restriction. A key may then call whatever its owner
+// may, and an internal user may create keys for themselves. Such a key has
+// none of the profile's limits, and the portal does not know it, so it would
+// never revoke or expire it either (#257).
+//
+// It goes upstream as allowed_routes on creation and on every push of a key's
+// limits. key_type would name the same set, but /key/update in LiteLLM 1.108
+// answers 200 to it and changes nothing.
+var modelRoutes = []string{"llm_api_routes"}
 
 type createKeyResponse struct {
 	Key string `json:"key"`
@@ -70,6 +86,7 @@ func keyDuration(expiresAt time.Time) string {
 func (c *Client) CreateKey(ctx context.Context, alias string, params KeyParams, expiresAt time.Time) (secret, ref string, err error) {
 	params.KeyAlias = alias
 	params.Duration = keyDuration(expiresAt)
+	params.AllowedRoutes = modelRoutes
 
 	body, err := json.Marshal(params)
 	if err != nil {
