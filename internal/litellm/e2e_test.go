@@ -755,3 +755,96 @@ func TestE2EDeletedKeyIsReportedMissing(t *testing.T) {
 		}
 	}
 }
+
+// asKeyHolder sends a request with a user's key, as whoever holds the key
+// could, and returns the status. The portal itself never does this.
+func (g e2eGateway) asKeyHolder(t *testing.T, secret, method, path string, body any) int {
+	t.Helper()
+	var payload io.Reader
+	if body != nil {
+		b, err := json.Marshal(body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		payload = bytes.NewReader(b)
+	}
+	req, err := http.NewRequest(method, g.baseURL+path, payload)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Authorization", "Bearer "+secret)
+	if body != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatalf("%s %s: %v", method, path, err)
+	}
+	defer resp.Body.Close()
+	io.Copy(io.Discard, resp.Body)
+	return resp.StatusCode
+}
+
+// A key from the portal calls models and nothing else. Left to LiteLLM's
+// default it could also call the management routes open to its owner, and
+// with /key/generate make itself keys that have none of the profile's limits
+// and that the portal knows nothing about (#257).
+func TestE2EKeyCallsOnlyTheModelRoutes(t *testing.T) {
+	t.Parallel()
+	g := newE2EGateway(t)
+	owner := e2etest.Owner(t)
+	k := g.createKey(t, owner, keyprovider.Limits{Models: []string{"mock-small"}})
+
+	g.mustComplete(t, k.Secret, "mock-small")
+	if status := g.asKeyHolder(t, k.Secret, http.MethodGet, "/models", nil); status != http.StatusOK {
+		t.Errorf("list models: status = %d, want 200", status)
+	}
+
+	for _, c := range []struct {
+		name, method, path string
+		body               any
+	}{
+		{"create a key", http.MethodPost, "/key/generate", map[string]any{}},
+		{"read its own record", http.MethodGet, "/key/info", nil},
+		{"read its owner's record", http.MethodGet, "/user/info?user_id=" + url.QueryEscape(owner), nil},
+		{"list its owner's keys", http.MethodGet, "/key/list", nil},
+		// Last: a key that may do this is gone afterwards.
+		{"delete itself", http.MethodPost, "/key/delete", map[string]any{"keys": []string{k.Ref}}},
+	} {
+		if status := g.asKeyHolder(t, k.Secret, c.method, c.path, c.body); status != http.StatusForbidden {
+			t.Errorf("%s: status = %d, want 403", c.name, status)
+		}
+	}
+}
+
+// Every push of a key's limits restricts its routes as well. A key issued
+// before the portal set the restriction gets it that way, so closing the gap
+// does not take a new key.
+func TestE2EUpdateLimitsRestrictsAnOlderKey(t *testing.T) {
+	t.Parallel()
+	g := newE2EGateway(t)
+	ctx := context.Background()
+	owner := e2etest.Owner(t)
+
+	// A key as the portal used to make them: bound to its owner, with no word
+	// on routes.
+	if err := g.client.UpsertUser(ctx, keyprovider.User{ID: owner}, nil); err != nil {
+		t.Fatal(err)
+	}
+	var older struct {
+		Key   string `json:"key"`
+		Token string `json:"token"`
+	}
+	e2etest.Call(t, http.MethodPost, "/key/generate", map[string]any{
+		"user_id": owner, "key_alias": owner + "-older", "duration": "1d",
+	}, &older)
+
+	if err := g.UpdateLimits(ctx, older.Token, keyprovider.User{ID: owner}, keyprovider.Limits{}); err != nil {
+		t.Fatalf("update limits: %v", err)
+	}
+
+	if status := g.asKeyHolder(t, older.Key, http.MethodPost, "/key/generate", map[string]any{}); status != http.StatusForbidden {
+		t.Errorf("create a key after the push: status = %d, want 403", status)
+	}
+	g.mustComplete(t, older.Key, "mock-small")
+}

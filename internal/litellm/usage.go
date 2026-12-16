@@ -231,6 +231,9 @@ func (c *Client) UpdateKeyLimits(ctx context.Context, ref, ownerID string, l key
 		"key":       ref,
 		"tpm_limit": l.TokensPerMinute,
 		"rpm_limit": l.RequestsPerMinute,
+		// Sent on every push, like the owner: a key issued before the portal
+		// restricted its routes gets the restriction here.
+		"allowed_routes": modelRoutes,
 	}
 	if ownerID != "" {
 		payload["user_id"] = ownerID
