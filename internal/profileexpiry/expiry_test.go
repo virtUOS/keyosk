@@ -40,7 +40,7 @@ func testStore(t *testing.T, name string) *database.Store {
 func TestRunLeavesFutureDeadlines(t *testing.T) {
 	store := testStore(t, "job1")
 	ctx := context.Background()
-	u, err := store.GetOrCreateUser(ctx, "sub-1", "a@uni-osnabrueck.de", "A")
+	u, err := store.GetOrCreateUser(ctx, "sub-1", "a@example.edu", "A")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -71,7 +71,7 @@ func TestRunLeavesFutureDeadlines(t *testing.T) {
 func TestRunRevertsToTheDefaultProfile(t *testing.T) {
 	store := testStore(t, "job2")
 	ctx := context.Background()
-	u, err := store.GetOrCreateUser(ctx, "sub-2", "b@uni-osnabrueck.de", "B")
+	u, err := store.GetOrCreateUser(ctx, "sub-2", "b@example.edu", "B")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -104,7 +104,7 @@ func TestRunRevertsToTheDefaultProfile(t *testing.T) {
 func TestRunRevertsToTheChosenProfile(t *testing.T) {
 	store := testStore(t, "job3")
 	ctx := context.Background()
-	u, err := store.GetOrCreateUser(ctx, "sub-3", "c@uni-osnabrueck.de", "C")
+	u, err := store.GetOrCreateUser(ctx, "sub-3", "c@example.edu", "C")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -140,7 +140,7 @@ func TestRunRevertsToTheChosenProfile(t *testing.T) {
 func TestRunLeavesThePushToTheLimitSync(t *testing.T) {
 	store := testStore(t, "job4")
 	ctx := context.Background()
-	u, err := store.GetOrCreateUser(ctx, "sub-4", "d@uni-osnabrueck.de", "D")
+	u, err := store.GetOrCreateUser(ctx, "sub-4", "d@example.edu", "D")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -191,7 +191,7 @@ func TestRunLeavesThePushToTheLimitSync(t *testing.T) {
 func TestRunRevokesTheKeyWhenAsked(t *testing.T) {
 	store := testStore(t, "job5")
 	ctx := context.Background()
-	u, err := store.GetOrCreateUser(ctx, "sub-5", "e@uni-osnabrueck.de", "E")
+	u, err := store.GetOrCreateUser(ctx, "sub-5", "e@example.edu", "E")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -241,7 +241,7 @@ func TestRunRevokesTheKeyWhenAsked(t *testing.T) {
 func TestRunIsIdempotent(t *testing.T) {
 	store := testStore(t, "job6")
 	ctx := context.Background()
-	u, err := store.GetOrCreateUser(ctx, "sub-6", "f@uni-osnabrueck.de", "F")
+	u, err := store.GetOrCreateUser(ctx, "sub-6", "f@example.edu", "F")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -280,7 +280,7 @@ func TestRunIsIdempotent(t *testing.T) {
 func TestRunKeepsTheDeadlineWhenTheGatewayFails(t *testing.T) {
 	store := testStore(t, "job7")
 	ctx := context.Background()
-	u, err := store.GetOrCreateUser(ctx, "sub-7", "g@uni-osnabrueck.de", "G")
+	u, err := store.GetOrCreateUser(ctx, "sub-7", "g@example.edu", "G")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -330,7 +330,7 @@ func TestRunStopsOnCancelWithoutCountingFailures(t *testing.T) {
 	}
 	yesterday := time.Now().Add(-time.Hour)
 	for i, sub := range []string{"sub-c1", "sub-c2"} {
-		u, err := store.GetOrCreateUser(ctx, sub, sub+"@uni-osnabrueck.de", sub)
+		u, err := store.GetOrCreateUser(ctx, sub, sub+"@example.edu", sub)
 		if err != nil {
 			t.Fatal(err)
 		}

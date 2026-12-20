@@ -26,7 +26,7 @@ func newMakeAdminDB(t *testing.T) (string, *database.User) {
 	if err := store.RunMigrations(ctx); err != nil {
 		t.Fatal(err)
 	}
-	u, err := store.GetOrCreateUser(ctx, "sub-a", "a@uni-osnabrueck.de", "Ada")
+	u, err := store.GetOrCreateUser(ctx, "sub-a", "a@example.edu", "Ada")
 	if err != nil {
 		t.Fatal(err)
 	}

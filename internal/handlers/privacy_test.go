@@ -31,7 +31,7 @@ func getPrivacy(t *testing.T, ui *UI, lang i18n.Lang) *httptest.ResponseRecorder
 func TestPrivacyPageShowsTheNoticeWithoutLogin(t *testing.T) {
 	ui, _, _, _ := newTestUI(t, "priv1")
 	ui.cfg.PrivacyNoticeDE = `<h2>Ihre Anfragen</h2><p>Siehe die ` +
-		`<a href="https://www.uni-osnabrueck.de/datenschutzerklaerung">Datenschutzerklärung</a>.</p>`
+		`<a href="https://www.example.edu/datenschutzerklaerung">Datenschutzerklärung</a>.</p>`
 
 	rec := getPrivacy(t, ui, "")
 
@@ -41,7 +41,7 @@ func TestPrivacyPageShowsTheNoticeWithoutLogin(t *testing.T) {
 	body := rec.Body.String()
 	for _, want := range []string{
 		`<h2>Ihre Anfragen</h2>`,
-		`<a href="https://www.uni-osnabrueck.de/datenschutzerklaerung">`,
+		`<a href="https://www.example.edu/datenschutzerklaerung">`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("page does not render %s as markup", want)

@@ -46,9 +46,8 @@ back-channel logout endpoint, so the `/backchannel-logout` path cannot be
 exercised against it.
 
 Use **Keycloak** when touching anything auth-shaped, and to reproduce
-production behaviour: it is the same software the university runs
-(`https://login.uni-osnabrueck.de/realms/virtuos`), so it catches bugs that
-only appear against the real provider.
+production behaviour: it is a real identity provider, so it catches bugs that
+only appear against one.
 
 The two use different ports and run side by side, so switching is only a
 matter of `OIDC_ISSUER_URL`.
@@ -63,7 +62,7 @@ At the login prompt, enter the subject of the user you want to be, matching
 
 | Subject   | Email                        | Role in the app |
 | --------- | ---------------------------- | --------------- |
-| `student` | student@uni-osnabrueck.de    | regular user    |
+| `student` | student@example.edu          | regular user    |
 | `admin`   | admin@example.com            | admin (in the `keyosk-admin` group) |
 
 The file holds more users, the personas of `make seed` (see
@@ -103,7 +102,7 @@ mock, with passwords:
 
 | User      | Password  | Email                        | Role in the app |
 | --------- | --------- | ---------------------------- | --------------- |
-| `student` | `student` | student@uni-osnabrueck.de    | regular user    |
+| `student` | `student` | student@example.edu          | regular user    |
 | `admin`   | `admin`   | admin@example.com            | admin (in the `keyosk-admin` group) |
 
 The client id and secret in `.env.example` (`keyosk` /

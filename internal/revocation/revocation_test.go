@@ -53,7 +53,7 @@ func queue(t *testing.T, store *database.Store, ref string, expiresAt time.Time)
 	t.Helper()
 	if err := store.QueueRevocation(context.Background(), &database.PendingRevocation{
 		UserID:       7,
-		SubjectEmail: "s@uni-osnabrueck.de",
+		SubjectEmail: "s@example.edu",
 		KeyRef:       ref,
 		KeyPrefix:    "sk-" + ref,
 		ExpiresAt:    expiresAt,

@@ -11,7 +11,7 @@ func TestNewUserHasNoDeadline(t *testing.T) {
 	s := migratedStore(t, "pexp1")
 	ctx := context.Background()
 
-	u, err := s.GetOrCreateUser(ctx, "sub-a", "a@uni-osnabrueck.de", "A")
+	u, err := s.GetOrCreateUser(ctx, "sub-a", "a@example.edu", "A")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -36,7 +36,7 @@ func TestDeadlineColumnsRoundTrip(t *testing.T) {
 	s := migratedStore(t, "pexp2")
 	ctx := context.Background()
 
-	u, err := s.GetOrCreateUser(ctx, "sub-b", "b@uni-osnabrueck.de", "B")
+	u, err := s.GetOrCreateUser(ctx, "sub-b", "b@example.edu", "B")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -72,15 +72,15 @@ func TestUsersWithPassedDeadlineIgnoresFutureAndNull(t *testing.T) {
 	ctx := context.Background()
 	now := time.Now()
 
-	past, err := s.GetOrCreateUser(ctx, "sub-past", "past@uni-osnabrueck.de", "P")
+	past, err := s.GetOrCreateUser(ctx, "sub-past", "past@example.edu", "P")
 	if err != nil {
 		t.Fatal(err)
 	}
-	future, err := s.GetOrCreateUser(ctx, "sub-future", "future@uni-osnabrueck.de", "F")
+	future, err := s.GetOrCreateUser(ctx, "sub-future", "future@example.edu", "F")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.GetOrCreateUser(ctx, "sub-none", "none@uni-osnabrueck.de", "N"); err != nil {
+	if _, err := s.GetOrCreateUser(ctx, "sub-none", "none@example.edu", "N"); err != nil {
 		t.Fatal(err)
 	}
 
@@ -111,7 +111,7 @@ func TestApplyProfileExpiryClearsTheDeadline(t *testing.T) {
 	s := migratedStore(t, "pexp4")
 	ctx := context.Background()
 
-	u, err := s.GetOrCreateUser(ctx, "sub-c", "c@uni-osnabrueck.de", "C")
+	u, err := s.GetOrCreateUser(ctx, "sub-c", "c@example.edu", "C")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -156,7 +156,7 @@ func TestApplyProfileExpiryToDefaultClearsTheProfile(t *testing.T) {
 	s := migratedStore(t, "pexp5")
 	ctx := context.Background()
 
-	u, err := s.GetOrCreateUser(ctx, "sub-d", "d@uni-osnabrueck.de", "D")
+	u, err := s.GetOrCreateUser(ctx, "sub-d", "d@example.edu", "D")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -188,7 +188,7 @@ func TestDeleteProfileClearsPendingDestinations(t *testing.T) {
 	s := migratedStore(t, "pexp6")
 	ctx := context.Background()
 
-	u, err := s.GetOrCreateUser(ctx, "sub-e", "e@uni-osnabrueck.de", "E")
+	u, err := s.GetOrCreateUser(ctx, "sub-e", "e@example.edu", "E")
 	if err != nil {
 		t.Fatal(err)
 	}

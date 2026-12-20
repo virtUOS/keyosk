@@ -47,14 +47,14 @@ func TestCallbackReturnsTheIdentity(t *testing.T) {
 	p := newTestProvider(t, m)
 	state, cookie := startLogin(t, p)
 	m.IssueCode("code-1", oidctest.Claims{
-		Sub: "sub-1", Email: "a@uni-osnabrueck.de", Name: "Ada Lovelace", PreferredUsername: "alovelace",
+		Sub: "sub-1", Email: "a@example.edu", Name: "Ada Lovelace", PreferredUsername: "alovelace",
 	})
 
 	res, rec, err := callback(p, state, "code-1", cookie)
 	if err != nil {
 		t.Fatalf("callback: %v", err)
 	}
-	want := UserInfo{Subject: "sub-1", Email: "a@uni-osnabrueck.de", Name: "alovelace"}
+	want := UserInfo{Subject: "sub-1", Email: "a@example.edu", Name: "alovelace"}
 	if *res.UserInfo != want {
 		t.Errorf("user info = %+v, want %+v", *res.UserInfo, want)
 	}
@@ -109,7 +109,7 @@ func TestCallbackRejectsABadState(t *testing.T) {
 	p := newTestProvider(t, m)
 	state, cookie := startLogin(t, p)
 	_, otherCookie := startLogin(t, p)
-	m.IssueCode("code-1", oidctest.Claims{Sub: "sub-1", Email: "a@uni-osnabrueck.de"})
+	m.IssueCode("code-1", oidctest.Claims{Sub: "sub-1", Email: "a@example.edu"})
 
 	for name, tc := range map[string]struct {
 		state  string
@@ -165,7 +165,7 @@ func TestCallbackReportsAdminGroup(t *testing.T) {
 			p := newTestProvider(t, m)
 			p.cfg.AdminGroup, p.cfg.AdminGroupClaim = tc.group, "groups"
 			state, cookie := startLogin(t, p)
-			claims := oidctest.Claims{Sub: "sub-1", Email: "a@uni-osnabrueck.de"}
+			claims := oidctest.Claims{Sub: "sub-1", Email: "a@example.edu"}
 			if tc.groups != nil {
 				claims.Extra = map[string]any{"groups": tc.groups}
 			}

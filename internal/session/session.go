@@ -18,7 +18,7 @@ const cookieName = "session_token"
 //
 // Browsers only accept a __Host- cookie from the exact host that sets it, so
 // another host under the same parent domain cannot plant or overwrite it. A
-// plain cookie can be set with Domain=.uni-osnabrueck.de by any sibling host,
+// plain cookie can be set with Domain=.example.edu by any sibling host,
 // which would let it hand a victim a session or CSRF cookie of its choosing.
 //
 // The prefix requires Secure, Path=/ and no Domain, so it is left off over

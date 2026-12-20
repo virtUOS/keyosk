@@ -85,14 +85,14 @@ func newRouteTest(t *testing.T) *routeTest {
 	if err := store.SeedDefaultProfile(ctx); err != nil {
 		t.Fatal(err)
 	}
-	admin, err := store.GetOrCreateUser(ctx, "sub-admin", "admin@uni-osnabrueck.de", "Admin")
+	admin, err := store.GetOrCreateUser(ctx, "sub-admin", "admin@example.edu", "Admin")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if err := store.SetUserAdmin(ctx, admin.ID, true); err != nil {
 		t.Fatal(err)
 	}
-	user, err := store.GetOrCreateUser(ctx, "sub-user", "user@uni-osnabrueck.de", "User")
+	user, err := store.GetOrCreateUser(ctx, "sub-user", "user@example.edu", "User")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -26,7 +26,7 @@ func newBackupDB(t *testing.T) string {
 	if err := store.RunMigrations(ctx); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.GetOrCreateUser(ctx, "sub-a", "a@uni-osnabrueck.de", "Ada"); err != nil {
+	if _, err := store.GetOrCreateUser(ctx, "sub-a", "a@example.edu", "Ada"); err != nil {
 		t.Fatal(err)
 	}
 	return path

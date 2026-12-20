@@ -17,7 +17,7 @@ func TestUserAdminFlagRoundTrips(t *testing.T) {
 	s := migratedStore(t, "adminflag1")
 	ctx := context.Background()
 
-	u, err := s.GetOrCreateUser(ctx, "sub-1", "p@uni-osnabrueck.de", "P")
+	u, err := s.GetOrCreateUser(ctx, "sub-1", "p@example.edu", "P")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -50,7 +50,7 @@ func TestLoginKeepsTheAdminFlag(t *testing.T) {
 	s := migratedStore(t, "adminflag2")
 	ctx := context.Background()
 
-	u, err := s.GetOrCreateUser(ctx, "sub-1", "p@uni-osnabrueck.de", "P")
+	u, err := s.GetOrCreateUser(ctx, "sub-1", "p@example.edu", "P")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -58,14 +58,14 @@ func TestLoginKeepsTheAdminFlag(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	again, err := s.GetOrCreateUser(ctx, "sub-1", "new@uni-osnabrueck.de", "P Renamed")
+	again, err := s.GetOrCreateUser(ctx, "sub-1", "new@example.edu", "P Renamed")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !again.IsAdmin {
 		t.Error("a login cleared the admin flag")
 	}
-	if again.Email != "new@uni-osnabrueck.de" {
+	if again.Email != "new@example.edu" {
 		t.Errorf("email = %q, want it updated from the IdP", again.Email)
 	}
 }
@@ -106,7 +106,7 @@ func TestConcurrentFirstLogins(t *testing.T) {
 			go func() {
 				defer wg.Done()
 				<-start
-				u, err := s.GetOrCreateUser(ctx, sub, "p@uni-osnabrueck.de", "P")
+				u, err := s.GetOrCreateUser(ctx, sub, "p@example.edu", "P")
 				errs[i] = err
 				if err == nil {
 					ids[i] = u.ID
@@ -133,14 +133,14 @@ func TestLoginReportsAFailedUpdate(t *testing.T) {
 	s := migratedStore(t, "adminflag-update")
 	ctx := context.Background()
 
-	if _, err := s.GetOrCreateUser(ctx, "sub-1", "p@uni-osnabrueck.de", "P"); err != nil {
+	if _, err := s.GetOrCreateUser(ctx, "sub-1", "p@example.edu", "P"); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := s.db.ExecContext(ctx, `CREATE TRIGGER users_no_update BEFORE UPDATE ON users
 		BEGIN SELECT RAISE(ABORT, 'update refused'); END`); err != nil {
 		t.Fatal(err)
 	}
-	_, err := s.GetOrCreateUser(ctx, "sub-1", "p@uni-osnabrueck.de", "P")
+	_, err := s.GetOrCreateUser(ctx, "sub-1", "p@example.edu", "P")
 	if err == nil || !strings.Contains(err.Error(), "update user") {
 		t.Fatalf("login = %v, want the update's error", err)
 	}
@@ -155,10 +155,10 @@ func TestLoginIgnoresUnknownColumns(t *testing.T) {
 	if _, err := s.db.ExecContext(ctx, `ALTER TABLE users ADD COLUMN added_later TEXT`); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.GetOrCreateUser(ctx, "sub-1", "p@uni-osnabrueck.de", "P"); err != nil {
+	if _, err := s.GetOrCreateUser(ctx, "sub-1", "p@example.edu", "P"); err != nil {
 		t.Fatalf("first login: %v", err)
 	}
-	if _, err := s.GetOrCreateUser(ctx, "sub-1", "p@uni-osnabrueck.de", "P"); err != nil {
+	if _, err := s.GetOrCreateUser(ctx, "sub-1", "p@example.edu", "P"); err != nil {
 		t.Fatalf("second login: %v", err)
 	}
 }
@@ -170,15 +170,15 @@ func TestLoginKeepsIDsDense(t *testing.T) {
 	ctx := context.Background()
 
 	for range 3 {
-		if _, err := s.GetOrCreateUser(ctx, "sub-1", "p@uni-osnabrueck.de", "P"); err != nil {
+		if _, err := s.GetOrCreateUser(ctx, "sub-1", "p@example.edu", "P"); err != nil {
 			t.Fatal(err)
 		}
 	}
-	first, err := s.GetOrCreateUser(ctx, "sub-1", "p@uni-osnabrueck.de", "P")
+	first, err := s.GetOrCreateUser(ctx, "sub-1", "p@example.edu", "P")
 	if err != nil {
 		t.Fatal(err)
 	}
-	second, err := s.GetOrCreateUser(ctx, "sub-2", "q@uni-osnabrueck.de", "Q")
+	second, err := s.GetOrCreateUser(ctx, "sub-2", "q@example.edu", "Q")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -203,7 +203,7 @@ func TestListAndCountAdmins(t *testing.T) {
 
 	var ids []int64
 	for _, sub := range []string{"a", "b", "c"} {
-		u, err := s.GetOrCreateUser(ctx, "sub-"+sub, sub+"@uni-osnabrueck.de", sub)
+		u, err := s.GetOrCreateUser(ctx, "sub-"+sub, sub+"@example.edu", sub)
 		if err != nil {
 			t.Fatal(err)
 		}

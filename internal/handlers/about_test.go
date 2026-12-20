@@ -22,7 +22,7 @@ func renderAbout(t *testing.T, lang i18n.Lang, build buildinfo.Info) string {
 	var buf bytes.Buffer
 	if err := parseAboutTemplate().Execute(&buf, newAboutData(build, aboutData{
 		Lang: lang, Path: "/about", TitleKey: "about.title", CSRFToken: "TOK",
-		User: &database.User{Name: "lkiesow", Email: "l@uni-osnabrueck.de"},
+		User: &database.User{Name: "lkiesow", Email: "l@example.edu"},
 	})); err != nil {
 		t.Fatalf("execute: %v", err)
 	}
@@ -128,7 +128,7 @@ func TestAccountMenuLinksAbout(t *testing.T) {
 	var buf bytes.Buffer
 	if err := parseDashboardTemplate().Execute(&buf, dashboardData{
 		Lang: i18n.EN, Path: "/", CSRFToken: "TOK",
-		User: &database.User{Name: "lkiesow", Email: "l@uni-osnabrueck.de"},
+		User: &database.User{Name: "lkiesow", Email: "l@example.edu"},
 	}); err != nil {
 		t.Fatalf("execute: %v", err)
 	}

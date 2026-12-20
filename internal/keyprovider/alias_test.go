@@ -10,11 +10,11 @@ import (
 // appear: the IdP can reassign an address, which would leave the gateway
 // labelling a key with someone else's.
 func TestNewAliasUsesSubjectAndUsername(t *testing.T) {
-	alias, err := NewAlias("7ca16f0b-d201-459e", "rgaritafigue")
+	alias, err := NewAlias("0f8fad5b-d9cb-469f", "alovelace")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.HasPrefix(alias, "7ca16f0b-d201-459e-rgaritafigue-") {
+	if !strings.HasPrefix(alias, "0f8fad5b-d9cb-469f-alovelace-") {
 		t.Errorf("alias = %q, want subject then username then a suffix", alias)
 	}
 	if strings.Contains(alias, "@") {

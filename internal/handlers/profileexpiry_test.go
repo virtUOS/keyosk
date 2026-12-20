@@ -30,7 +30,7 @@ func postToUser(t *testing.T, h http.HandlerFunc, rec *httptest.ResponseRecorder
 func TestSetUserProfileStoresTheDeadline(t *testing.T) {
 	a, store, token, _ := newTestAdmin(t, "pexpf1")
 	ctx := context.Background()
-	u, err := store.GetOrCreateUser(ctx, "sub-x", "x@uni-osnabrueck.de", "X")
+	u, err := store.GetOrCreateUser(ctx, "sub-x", "x@example.edu", "X")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -67,7 +67,7 @@ func TestSetUserProfileStoresTheDeadline(t *testing.T) {
 func TestSetUserProfileClearsTheDeadline(t *testing.T) {
 	a, store, token, _ := newTestAdmin(t, "pexpf2")
 	ctx := context.Background()
-	u, err := store.GetOrCreateUser(ctx, "sub-y", "y@uni-osnabrueck.de", "Y")
+	u, err := store.GetOrCreateUser(ctx, "sub-y", "y@example.edu", "Y")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -99,7 +99,7 @@ func TestSetUserProfileClearsTheDeadline(t *testing.T) {
 func TestSetUserProfileRejectsAMalformedDate(t *testing.T) {
 	a, store, token, _ := newTestAdmin(t, "pexpf3")
 	ctx := context.Background()
-	u, err := store.GetOrCreateUser(ctx, "sub-z", "z@uni-osnabrueck.de", "Z")
+	u, err := store.GetOrCreateUser(ctx, "sub-z", "z@example.edu", "Z")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -133,7 +133,7 @@ func TestSetUserProfileRejectsAMalformedDate(t *testing.T) {
 func TestSetUserProfileRefusalKeepsAnExistingDeadline(t *testing.T) {
 	a, store, token, _ := newTestAdmin(t, "pexpf4")
 	ctx := context.Background()
-	u, err := store.GetOrCreateUser(ctx, "sub-w", "w@uni-osnabrueck.de", "W")
+	u, err := store.GetOrCreateUser(ctx, "sub-w", "w@example.edu", "W")
 	if err != nil {
 		t.Fatal(err)
 	}

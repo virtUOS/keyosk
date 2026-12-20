@@ -161,7 +161,7 @@ func newFixture(t *testing.T) *fixture {
 // addKey creates a user with a key that has never been synced.
 func (f *fixture) addKey(t *testing.T, sub string) string {
 	t.Helper()
-	u, err := f.store.GetOrCreateUser(f.ctx, sub, sub+"@uni-osnabrueck.de", sub)
+	u, err := f.store.GetOrCreateUser(f.ctx, sub, sub+"@example.edu", sub)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -420,7 +420,7 @@ func TestRunLabelsTheOwnerAndRecordsIt(t *testing.T) {
 	if _, err := New(f.store, f.gw, withEmail, 1).Run(f.ctx); err != nil {
 		t.Fatal(err)
 	}
-	if u := f.gw.users[ref]; u.Name != "a" || u.Email != "a@uni-osnabrueck.de" {
+	if u := f.gw.users[ref]; u.Name != "a" || u.Email != "a@example.edu" {
 		t.Errorf("pushed user = %+v, want name a and its email", u)
 	}
 
@@ -433,7 +433,7 @@ func TestRunLabelsTheOwnerAndRecordsIt(t *testing.T) {
 	}
 
 	// A login with a new name makes the next run push again.
-	if _, err := f.store.GetOrCreateUser(f.ctx, "a", "a@uni-osnabrueck.de", "Alice"); err != nil {
+	if _, err := f.store.GetOrCreateUser(f.ctx, "a", "a@example.edu", "Alice"); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := New(f.store, f.gw, withEmail, 1).Run(f.ctx); err != nil {
@@ -466,7 +466,7 @@ func TestRunRelabelsTheKeyWhenTheNameChanges(t *testing.T) {
 		t.Errorf("aliases = %v after a limits-only push, want no new relabel", got)
 	}
 
-	if _, err := f.store.GetOrCreateUser(f.ctx, "a", "a@uni-osnabrueck.de", "Alice Smith"); err != nil {
+	if _, err := f.store.GetOrCreateUser(f.ctx, "a", "a@example.edu", "Alice Smith"); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := New(f.store, f.gw, plainUser, 1).Run(f.ctx); err != nil {

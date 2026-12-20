@@ -28,7 +28,7 @@ func newSessionStore(t *testing.T, name string) (*database.Store, *database.User
 	if err := store.RunMigrations(ctx); err != nil {
 		t.Fatal(err)
 	}
-	user, err := store.GetOrCreateUser(ctx, "sub-1", "a@uni-osnabrueck.de", "A")
+	user, err := store.GetOrCreateUser(ctx, "sub-1", "a@example.edu", "A")
 	if err != nil {
 		t.Fatal(err)
 	}

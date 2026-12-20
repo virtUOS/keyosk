@@ -84,7 +84,7 @@ func (lt *loginTest) sessionOf(t *testing.T, rec *httptest.ResponseRecorder) *se
 // limit sync, which pushes a changed name or address to the gateway.
 func TestLoginStartsASession(t *testing.T) {
 	lt := newLoginTest(t, "login1")
-	rec := lt.login(t, oidctest.Claims{Sub: "sub-1", Email: "a@uni-osnabrueck.de", PreferredUsername: "alovelace"})
+	rec := lt.login(t, oidctest.Claims{Sub: "sub-1", Email: "a@example.edu", PreferredUsername: "alovelace"})
 
 	if rec.Code != http.StatusFound || rec.Header().Get("Location") != "/" {
 		t.Fatalf("callback answered %d to %q, want a redirect to /", rec.Code, rec.Header().Get("Location"))
@@ -93,8 +93,8 @@ func TestLoginStartsASession(t *testing.T) {
 	if su == nil {
 		t.Fatal("no session cookie set")
 	}
-	if su.User.OIDCSub != "sub-1" || su.User.Email != "a@uni-osnabrueck.de" || su.User.Name != "alovelace" {
-		t.Errorf("session user = %+v, want sub-1 / a@uni-osnabrueck.de / alovelace", su.User)
+	if su.User.OIDCSub != "sub-1" || su.User.Email != "a@example.edu" || su.User.Name != "alovelace" {
+		t.Errorf("session user = %+v, want sub-1 / a@example.edu / alovelace", su.User)
 	}
 	// Logout sends it as the hint, and the admin check reads roles from it.
 	if su.IDToken == "" {
@@ -109,8 +109,8 @@ func TestLoginStartsASession(t *testing.T) {
 // address or name updates the same user, so their key and profile stay theirs.
 func TestLoginUpdatesAReturningUser(t *testing.T) {
 	lt := newLoginTest(t, "login2")
-	first := lt.sessionOf(t, lt.login(t, oidctest.Claims{Sub: "sub-1", Email: "old@uni-osnabrueck.de", Name: "Old"}))
-	second := lt.sessionOf(t, lt.login(t, oidctest.Claims{Sub: "sub-1", Email: "new@uni-osnabrueck.de", Name: "New"}))
+	first := lt.sessionOf(t, lt.login(t, oidctest.Claims{Sub: "sub-1", Email: "old@example.edu", Name: "Old"}))
+	second := lt.sessionOf(t, lt.login(t, oidctest.Claims{Sub: "sub-1", Email: "new@example.edu", Name: "New"}))
 
 	if first == nil || second == nil {
 		t.Fatal("a login opened no session")
@@ -118,7 +118,7 @@ func TestLoginUpdatesAReturningUser(t *testing.T) {
 	if second.User.ID != first.User.ID {
 		t.Errorf("second login is user %d, want the same user %d", second.User.ID, first.User.ID)
 	}
-	if second.User.Email != "new@uni-osnabrueck.de" || second.User.Name != "New" {
+	if second.User.Email != "new@example.edu" || second.User.Name != "New" {
 		t.Errorf("user after second login = %+v, want the new address and name", second.User)
 	}
 	if users, _ := lt.store.ListUsers(context.Background()); len(users) != 1 {
@@ -129,7 +129,7 @@ func TestLoginUpdatesAReturningUser(t *testing.T) {
 // A callback that fails the state check opens no session and creates no user.
 func TestFailedLoginStartsNoSession(t *testing.T) {
 	lt := newLoginTest(t, "login3")
-	lt.idp.IssueCode("code", oidctest.Claims{Sub: "sub-1", Email: "a@uni-osnabrueck.de"})
+	lt.idp.IssueCode("code", oidctest.Claims{Sub: "sub-1", Email: "a@example.edu"})
 
 	// A callback link sent to a victim: right code, but no state cookie.
 	req := httptest.NewRequest(http.MethodGet, "http://localhost:8080/callback?state=forged&code=code", nil)

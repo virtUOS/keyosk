@@ -30,7 +30,7 @@ func TestDashboardAccountMenu(t *testing.T) {
 		if err := parseDashboardTemplate().Execute(&buf, dashboardData{
 			Lang:      i18n.EN,
 			Path:      "/",
-			User:      &database.User{Name: "lkiesow", Email: "l@uni-osnabrueck.de"},
+			User:      &database.User{Name: "lkiesow", Email: "l@example.edu"},
 			IsAdmin:   isAdmin,
 			CSRFToken: "TOK",
 		}); err != nil {
@@ -47,7 +47,7 @@ func TestDashboardAccountMenu(t *testing.T) {
 			t.Error("trigger has no avatar with the user's initial")
 		}
 		menu := accountMenu(page)
-		if !strings.Contains(menu, "lkiesow") || !strings.Contains(menu, "l@uni-osnabrueck.de") {
+		if !strings.Contains(menu, "lkiesow") || !strings.Contains(menu, "l@example.edu") {
 			t.Error("menu does not show who is signed in")
 		}
 		if !strings.Contains(menu, `href="/account"`) {
@@ -71,7 +71,7 @@ func TestHeaderHasNoLanguageSwitch(t *testing.T) {
 	var buf bytes.Buffer
 	if err := parseDashboardTemplate().Execute(&buf, dashboardData{
 		Lang: i18n.DE, Path: "/", CSRFToken: "TOK",
-		User: &database.User{Name: "lkiesow", Email: "l@uni-osnabrueck.de"},
+		User: &database.User{Name: "lkiesow", Email: "l@example.edu"},
 	}); err != nil {
 		t.Fatalf("execute: %v", err)
 	}
@@ -89,7 +89,7 @@ func TestAdminPageAccountMenu(t *testing.T) {
 		Lang:      i18n.EN,
 		Path:      "/admin",
 		TitleKey:  "admin.title",
-		User:      &database.User{Name: "lkiesow", Email: "l@uni-osnabrueck.de"},
+		User:      &database.User{Name: "lkiesow", Email: "l@example.edu"},
 		IsAdmin:   true,
 		CSRFToken: "TOK",
 	}); err != nil {

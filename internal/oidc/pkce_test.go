@@ -52,7 +52,7 @@ func TestCallbackExchangesWithTheLoginsVerifier(t *testing.T) {
 	p := newTestProvider(t, m)
 
 	authURL, cookie := loginRedirect(t, p)
-	code, state := m.Authorize(t, authURL, oidctest.Claims{Sub: "sub-1", Email: "a@uni-osnabrueck.de"})
+	code, state := m.Authorize(t, authURL, oidctest.Claims{Sub: "sub-1", Email: "a@example.edu"})
 	res, _, err := callback(p, state, code, cookie)
 	if err != nil {
 		t.Fatalf("callback: %v", err)
@@ -70,7 +70,7 @@ func TestCallbackRefusesAnotherLoginsCode(t *testing.T) {
 
 	mineURL, mine := loginRedirect(t, p)
 	theirsURL, _ := loginRedirect(t, p)
-	code, _ := m.Authorize(t, theirsURL, oidctest.Claims{Sub: "attacker", Email: "x@uni-osnabrueck.de"})
+	code, _ := m.Authorize(t, theirsURL, oidctest.Claims{Sub: "attacker", Email: "x@example.edu"})
 	if _, _, err := callback(p, queryOf(t, mineURL).Get("state"), code, mine); err == nil {
 		t.Fatal("a code issued for another login's challenge was redeemed")
 	}
@@ -83,7 +83,7 @@ func TestCallbackRejectsAnEmptyState(t *testing.T) {
 	m := oidctest.NewServer(t)
 	p := newTestProvider(t, m)
 	// A code the exchange would accept, so the refusal is the state's.
-	m.IssueCode("code-1", oidctest.Claims{Sub: "sub-1", Email: "a@uni-osnabrueck.de"})
+	m.IssueCode("code-1", oidctest.Claims{Sub: "sub-1", Email: "a@example.edu"})
 
 	if _, _, err := callback(p, "", "code-1", &http.Cookie{Name: "oidc_state_", Value: ""}); err == nil {
 		t.Fatal("a callback with an empty state was accepted")

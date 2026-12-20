@@ -1,7 +1,7 @@
 [
   {
     "sub": "student",
-    "email": "student@uni-osnabrueck.de",
+    "email": "student@example.edu",
     "name": "Test Student"
   },
   {
@@ -18,47 +18,47 @@
   },
   {
     "sub": "nokey",
-    "email": "nokey@uni-osnabrueck.de",
+    "email": "nokey@example.edu",
     "name": "Nora Nokey"
   },
   {
     "sub": "keyflow",
-    "email": "keyflow@uni-osnabrueck.de",
+    "email": "keyflow@example.edu",
     "name": "Kai Keyflow"
   },
   {
     "sub": "logout",
-    "email": "logout@uni-osnabrueck.de",
+    "email": "logout@example.edu",
     "name": "Lou Logout"
   },
   {
     "sub": "heavy",
-    "email": "heavy@uni-osnabrueck.de",
+    "email": "heavy@example.edu",
     "name": "Hanna Heavy"
   },
   {
     "sub": "stacked",
-    "email": "stacked@uni-osnabrueck.de",
+    "email": "stacked@example.edu",
     "name": "Stefan Stacked"
   },
   {
     "sub": "restricted",
-    "email": "restricted@uni-osnabrueck.de",
+    "email": "restricted@example.edu",
     "name": "Rita Restricted"
   },
   {
     "sub": "expiring",
-    "email": "expiring@uni-osnabrueck.de",
+    "email": "expiring@example.edu",
     "name": "Emil Expiring"
   },
   {
     "sub": "expired",
-    "email": "expired@uni-osnabrueck.de",
+    "email": "expired@example.edu",
     "name": "Erika Expired"
   },
   {
     "sub": "missing",
-    "email": "missing@uni-osnabrueck.de",
+    "email": "missing@example.edu",
     "name": "Mia Missing"
   },
   {
@@ -68,17 +68,17 @@
   },
   {
     "sub": "intern",
-    "email": "intern@uni-osnabrueck.de",
+    "email": "intern@example.edu",
     "name": "Ivo Intern"
   },
   {
     "sub": "lapsed",
-    "email": "lapsed@uni-osnabrueck.de",
+    "email": "lapsed@example.edu",
     "name": "Leon Lapsed"
   },
   {
     "sub": "oezlem",
-    "email": "oezlem.mueller-luedenscheidt@studentische-hilfskraefte.uni-osnabrueck.de",
+    "email": "oezlem.mueller-luedenscheidt@studentische-hilfskraefte.example.edu",
     "name": "Özlem Müller-Lüdenscheidt"
   }
 ]

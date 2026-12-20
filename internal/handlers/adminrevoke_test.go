@@ -20,7 +20,7 @@ func newRevokeTestAdmin(t *testing.T, name string) (*Admin, *database.Store, str
 	a.keys = fake
 
 	ctx := context.Background()
-	user, err := store.GetOrCreateUser(ctx, "sub-holder", "holder@uni-osnabrueck.de", "Holder")
+	user, err := store.GetOrCreateUser(ctx, "sub-holder", "holder@example.edu", "Holder")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -58,7 +58,7 @@ func TestRevokeUserKeyRevokesAndAudits(t *testing.T) {
 	ctx := context.Background()
 	key, _ := store.GetAPIKeyByUser(ctx, user.ID)
 
-	bystander, err := store.GetOrCreateUser(ctx, "sub-bystander", "bystander@uni-osnabrueck.de", "Bystander")
+	bystander, err := store.GetOrCreateUser(ctx, "sub-bystander", "bystander@example.edu", "Bystander")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -174,7 +174,7 @@ func TestRevokeUserKeyReportsStoreFailure(t *testing.T) {
 func TestRevokeUserKeyWithoutAKey(t *testing.T) {
 	a, store, token, fake, _ := newRevokeTestAdmin(t, "revoke3")
 	ctx := context.Background()
-	keyless, err := store.GetOrCreateUser(ctx, "sub-keyless", "keyless@uni-osnabrueck.de", "Keyless")
+	keyless, err := store.GetOrCreateUser(ctx, "sub-keyless", "keyless@example.edu", "Keyless")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -208,12 +208,12 @@ func TestAdminTemplateRendersAdminsTab(t *testing.T) {
 		Profiles:  []database.Profile{{ID: 1, Name: "default", IsDefault: true}},
 		CSRFToken: "TOK",
 		Admins: []adminRow{
-			{User: database.User{ID: 1, Name: "Acting", Email: "acting@uni-osnabrueck.de", OIDCSub: "sub-acting"}, IsSelf: true},
-			{User: database.User{ID: 2, Name: "Other", Email: "other@uni-osnabrueck.de", OIDCSub: "sub-other"}, Removable: true},
+			{User: database.User{ID: 1, Name: "Acting", Email: "acting@example.edu", OIDCSub: "sub-acting"}, IsSelf: true},
+			{User: database.User{ID: 2, Name: "Other", Email: "other@example.edu", OIDCSub: "sub-other"}, Removable: true},
 		},
-		Candidates: []database.User{{ID: 3, Name: "Student", Email: "student@uni-osnabrueck.de"}},
+		Candidates: []database.User{{ID: 3, Name: "Student", Email: "student@example.edu"}},
 	})
-	for _, want := range []string{"acting@uni-osnabrueck.de", "other@uni-osnabrueck.de", "sub-other"} {
+	for _, want := range []string{"acting@example.edu", "other@example.edu", "sub-other"} {
 		if !strings.Contains(withAdmins, want) {
 			t.Errorf("admin rows do not show %q", want)
 		}
@@ -224,7 +224,7 @@ func TestAdminTemplateRendersAdminsTab(t *testing.T) {
 	if !strings.Contains(withAdmins, `name="user_id" value="2"`) {
 		t.Error("the remove form does not name the account")
 	}
-	if !strings.Contains(withAdmins, `<option value="3">Student &lt;student@uni-osnabrueck.de&gt;</option>`) {
+	if !strings.Contains(withAdmins, `<option value="3">Student &lt;student@example.edu&gt;</option>`) {
 		t.Error("the promotion form does not offer the candidate account")
 	}
 
@@ -249,16 +249,16 @@ func TestAdminTemplateRendersGroupManagedAdminsTab(t *testing.T) {
 			Profiles:  []database.Profile{{ID: 1, Name: "default", IsDefault: true}},
 			CSRFToken: "TOK",
 			Admins: []adminRow{
-				{User: database.User{ID: 1, Name: "Acting", Email: "acting@uni-osnabrueck.de"}, IsSelf: true},
-				{User: database.User{ID: 2, Name: "Other", Email: "other@uni-osnabrueck.de"}, Removable: true},
+				{User: database.User{ID: 1, Name: "Acting", Email: "acting@example.edu"}, IsSelf: true},
+				{User: database.User{ID: 2, Name: "Other", Email: "other@example.edu"}, Removable: true},
 			},
-			Candidates: []database.User{{ID: 3, Name: "Student", Email: "student@uni-osnabrueck.de"}},
+			Candidates: []database.User{{ID: 3, Name: "Student", Email: "student@example.edu"}},
 			AdminGroup: "ai-admin",
 		}); err != nil {
 			t.Fatal(err)
 		}
 		out := buf.String()
-		if !strings.Contains(out, "other@uni-osnabrueck.de") {
+		if !strings.Contains(out, "other@example.edu") {
 			t.Errorf("%s: the admins are not listed", lang)
 		}
 		if !strings.Contains(out, "ai-admin") {
@@ -615,7 +615,7 @@ func TestAdminEditFormsAreDialogs(t *testing.T) {
 	err := parseAdminTemplate().Execute(&buf, adminData{
 		Lang:      i18n.EN,
 		Profiles:  []database.Profile{{ID: 1, Name: "default", IsDefault: true}},
-		Users:     []userRow{{User: database.User{ID: 7, Name: "U", Email: "u@uni-osnabrueck.de"}}},
+		Users:     []userRow{{User: database.User{ID: 7, Name: "U", Email: "u@example.edu"}}},
 		CSRFToken: "TOK",
 	})
 	if err != nil {
@@ -653,12 +653,12 @@ func TestAdminRowMenusExplainDisabledActions(t *testing.T) {
 			{ID: 2, Name: "teaching"},
 		},
 		Users: []userRow{
-			{User: database.User{ID: 7, Email: "nokey@uni-osnabrueck.de"}},
-			{User: database.User{ID: 8, Email: "key@uni-osnabrueck.de"}, HasKey: true, KeyPrefix: "sk-a"},
+			{User: database.User{ID: 7, Email: "nokey@example.edu"}},
+			{User: database.User{ID: 8, Email: "key@example.edu"}, HasKey: true, KeyPrefix: "sk-a"},
 		},
 		Admins: []adminRow{
-			{User: database.User{ID: 1, Email: "self@uni-osnabrueck.de"}, IsSelf: true},
-			{User: database.User{ID: 2, Email: "other@uni-osnabrueck.de"}, Removable: true},
+			{User: database.User{ID: 1, Email: "self@example.edu"}, IsSelf: true},
+			{User: database.User{ID: 2, Email: "other@example.edu"}, Removable: true},
 		},
 		CSRFToken: "TOK",
 	})
@@ -713,7 +713,7 @@ func TestAdminUserRowSummarisesDeadline(t *testing.T) {
 	}
 
 	out := render(userRow{
-		User:          database.User{ID: 1, Email: "a@uni-osnabrueck.de"},
+		User:          database.User{ID: 1, Email: "a@example.edu"},
 		ExpiresAt:     "2026-12-31",
 		AfterExpiryID: 2,
 	})
@@ -722,7 +722,7 @@ func TestAdminUserRowSummarisesDeadline(t *testing.T) {
 	}
 
 	out = render(userRow{
-		User:           database.User{ID: 1, Email: "a@uni-osnabrueck.de"},
+		User:           database.User{ID: 1, Email: "a@example.edu"},
 		ExpiresAt:      "2026-12-31",
 		RevokeAtExpiry: true,
 	})
@@ -730,7 +730,7 @@ func TestAdminUserRowSummarisesDeadline(t *testing.T) {
 		t.Error("the row does not say the key is deleted at the deadline")
 	}
 
-	out = render(userRow{User: database.User{ID: 1, Email: "a@uni-osnabrueck.de"}})
+	out = render(userRow{User: database.User{ID: 1, Email: "a@example.edu"}})
 	if strings.Contains(out, "until 2026") {
 		t.Error("a permanent assignment shows a deadline")
 	}
@@ -739,7 +739,7 @@ func TestAdminUserRowSummarisesDeadline(t *testing.T) {
 	// default; naming the profile that is the default today would be wrong
 	// once another one becomes the default.
 	out = render(userRow{
-		User:      database.User{ID: 1, Email: "a@uni-osnabrueck.de"},
+		User:      database.User{ID: 1, Email: "a@example.edu"},
 		ExpiresAt: "2026-12-31",
 	})
 	if !strings.Contains(out, "until 2026-12-31, then back to the default") {
@@ -758,7 +758,7 @@ func TestAdminFollowDefaultIsLabelledApart(t *testing.T) {
 			{ID: 1, Name: "basic", IsDefault: true},
 			{ID: 2, Name: "teaching"},
 		},
-		Users:     []userRow{{User: database.User{ID: 7, Email: "a@uni-osnabrueck.de", OIDCSub: "sub-7"}}},
+		Users:     []userRow{{User: database.User{ID: 7, Email: "a@example.edu", OIDCSub: "sub-7"}}},
 		CSRFToken: "TOK",
 	})
 	if err != nil {
@@ -910,14 +910,14 @@ func TestAdminShowsOIDCSubject(t *testing.T) {
 	err := parseAdminTemplate().Execute(&buf, adminData{
 		Profiles: []database.Profile{},
 		Users: []userRow{{
-			User: database.User{ID: 1, Name: "R", Email: "r@uni-osnabrueck.de", OIDCSub: "7ca16f0b-d201"},
+			User: database.User{ID: 1, Name: "R", Email: "r@example.edu", OIDCSub: "0f8fad5b-d9cb"},
 		}},
 		CSRFToken: "TOK",
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(buf.String(), "7ca16f0b-d201") {
+	if !strings.Contains(buf.String(), "0f8fad5b-d9cb") {
 		t.Error("admin panel does not show the OIDC subject")
 	}
 }
@@ -943,13 +943,13 @@ func TestAdminTemplateHidesExpiryOptionsWithoutADate(t *testing.T) {
 		return buf.String()
 	}
 
-	permanent := render(userRow{User: database.User{ID: 1, Email: "a@uni-osnabrueck.de"}})
+	permanent := render(userRow{User: database.User{ID: 1, Email: "a@example.edu"}})
 	if !strings.Contains(permanent, `class="expiry-options" hidden`) {
 		t.Error("a row with no deadline did not hide the follow-up controls")
 	}
 
 	dated := render(userRow{
-		User:      database.User{ID: 2, Email: "b@uni-osnabrueck.de"},
+		User:      database.User{ID: 2, Email: "b@example.edu"},
 		ExpiresAt: "2026-10-04",
 	})
 	if strings.Contains(dated, `class="expiry-options" hidden`) {
