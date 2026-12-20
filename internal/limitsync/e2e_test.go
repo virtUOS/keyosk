@@ -29,7 +29,7 @@ func TestE2EKeyDeletedInTheGatewayIsMarkedThenRemoved(t *testing.T) {
 	const grace = 2 * time.Second
 
 	sub := e2etest.Owner(t)
-	u, err := f.store.GetOrCreateUser(ctx, sub, sub+"@uni-osnabrueck.de", sub)
+	u, err := f.store.GetOrCreateUser(ctx, sub, sub+"@example.edu", sub)
 	if err != nil {
 		t.Fatal(err)
 	}

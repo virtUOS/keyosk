@@ -33,7 +33,7 @@ func TestResyncLimitsMarksEveryKey(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, sub := range []string{"a", "b"} {
-		u, err := store.GetOrCreateUser(ctx, sub, sub+"@uni-osnabrueck.de", sub)
+		u, err := store.GetOrCreateUser(ctx, sub, sub+"@example.edu", sub)
 		if err != nil {
 			t.Fatal(err)
 		}

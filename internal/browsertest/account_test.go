@@ -32,7 +32,7 @@ func TestAccountMenu(t *testing.T) {
 		page := loggedIn(t, "student", pageOptions{})
 		check(t, expect.Locator(page.Locator(".avatar")).ToHaveText("T"))
 		click(t, page.Locator(".account-trigger"))
-		check(t, expect.Locator(page.Locator("#account-menu")).ToContainText("student@uni-osnabrueck.de"))
+		check(t, expect.Locator(page.Locator("#account-menu")).ToContainText("student@example.edu"))
 		check(t, page.Keyboard().Press("Escape"))
 		if got := links(t, page); !slices.Equal(got, []string{"Account settings", "About Keyosk"}) {
 			t.Errorf("menu on the dashboard links %q, want the settings and about", got)
@@ -63,7 +63,7 @@ func TestAccountSettings(t *testing.T) {
 	page := loggedIn(t, "student", pageOptions{colorScheme: playwright.ColorSchemeDark})
 	html := page.Locator("html")
 	goTo(t, page, "/account")
-	for _, want := range []string{"Test Student", "student@uni-osnabrueck.de", "student"} {
+	for _, want := range []string{"Test Student", "student@example.edu", "student"} {
 		check(t, expect.Locator(page.Locator("dl.info-grid").First()).ToContainText(want))
 	}
 

@@ -25,7 +25,7 @@ func berlinReminder(t *testing.T) *Reminder {
 func TestReminderMailNamesTheMomentAndItsZone(t *testing.T) {
 	k := database.ExpiringKey{
 		APIKey: database.APIKey{KeyPrefix: "sk-a", ExpiresAt: time.Date(2026, 11, 25, 22, 30, 0, 0, time.UTC)},
-		Email:  "a@uni-osnabrueck.de",
+		Email:  "a@example.edu",
 	}
 	m := berlinReminder(t).message(k, 3)
 	for _, want := range []string{"am 2026-11-25 um 23:30 (CET)", "on 2026-11-25 at 23:30 CET"} {
@@ -40,7 +40,7 @@ func TestReminderMailNamesTheMomentAndItsZone(t *testing.T) {
 func TestReminderMailSaysWithinADay(t *testing.T) {
 	k := database.ExpiringKey{
 		APIKey: database.APIKey{KeyPrefix: "sk-a", ExpiresAt: time.Now().Add(5 * time.Hour)},
-		Email:  "a@uni-osnabrueck.de",
+		Email:  "a@example.edu",
 	}
 	m := berlinReminder(t).message(k, 1)
 	for _, want := range []string{"innerhalb eines Tages", "within a day"} {

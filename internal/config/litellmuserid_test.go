@@ -47,7 +47,7 @@ func TestLiteLLMUserCarriesTheEmailOnlyWhenEnabled(t *testing.T) {
 	}{
 		{"", ""},
 		{"false", ""},
-		{"true", "a@uni-osnabrueck.de"},
+		{"true", "a@example.edu"},
 	} {
 		t.Run("LITELLM_USER_EMAIL="+tc.env, func(t *testing.T) {
 			setRequiredEnv(t)
@@ -56,7 +56,7 @@ func TestLiteLLMUserCarriesTheEmailOnlyWhenEnabled(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			u := cfg.LiteLLMUser("sub-a", "alice", "a@uni-osnabrueck.de")
+			u := cfg.LiteLLMUser("sub-a", "alice", "a@example.edu")
 			if u.ID != "sub-a" || u.Name != "alice" || u.Email != tc.want {
 				t.Errorf("user = %+v, want sub-a, alice and email %q", u, tc.want)
 			}

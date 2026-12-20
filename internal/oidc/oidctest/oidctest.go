@@ -21,9 +21,8 @@ import (
 	"golang.org/x/oauth2"
 )
 
-// Server is an in-process OIDC issuer shaped like the university's Keycloak
-// realm (login.uni-osnabrueck.de/realms/virtuos): same endpoint layout, same
-// claim set, and back-channel logout support.
+// Server is an in-process OIDC issuer shaped like a Keycloak realm: same
+// endpoint layout, same claim set, and back-channel logout support.
 //
 // It exists so the auth paths can be exercised in CI without a live IdP or a
 // Docker dependency. It is deliberately minimal: it signs tokens with a

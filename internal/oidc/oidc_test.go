@@ -72,7 +72,7 @@ func TestValidateLogoutTokenRejectsPlainIDToken(t *testing.T) {
 	m := oidctest.NewServer(t)
 	p := newTestProvider(t, m)
 	idToken, err := m.SignIDToken(
-		oidctest.Claims{Sub: "user-sub-123", Email: "a@uni-osnabrueck.de"},
+		oidctest.Claims{Sub: "user-sub-123", Email: "a@example.edu"},
 		"keyosk", time.Now().Add(time.Hour))
 	if err != nil {
 		t.Fatal(err)

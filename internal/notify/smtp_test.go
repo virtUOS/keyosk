@@ -23,10 +23,10 @@ import (
 // expiryNotice is the mail the reminder sends, with the umlauts and the
 // ellipsis that made the headers break.
 func expiryNotice() Message {
-	r := NewReminder(nil, nil, "https://ai.uni-osnabrueck.de", nil)
+	r := NewReminder(nil, nil, "https://keys.example.edu", nil)
 	return r.message(database.ExpiringKey{
 		APIKey: database.APIKey{KeyPrefix: "sk-abcdef", ExpiresAt: time.Date(2026, 10, 19, 0, 0, 0, 0, time.UTC)},
-		Email:  "juergen@uni-osnabrueck.de",
+		Email:  "juergen@example.edu",
 		Name:   "Jürgen Müller",
 	}, 7)
 }
@@ -54,7 +54,7 @@ func readBack(t *testing.T, raw []byte) (mail.Header, string) {
 func TestBuildMessageReadsBackAsWritten(t *testing.T) {
 	msg := expiryNotice()
 	now := time.Date(2026, 10, 12, 9, 30, 0, 0, time.UTC)
-	raw, err := buildMessage("AI Portal <noreply@uni-osnabrueck.de>", msg, now)
+	raw, err := buildMessage("AI Portal <noreply@example.edu>", msg, now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -86,7 +86,7 @@ func TestBuildMessageReadsBackAsWritten(t *testing.T) {
 	if date, err := header.Date(); err != nil || !date.Equal(now) {
 		t.Errorf("Date = %v (%v), want %v", date, err, now)
 	}
-	if id := header.Get("Message-ID"); !regexp.MustCompile(`^<[0-9a-f]{32}@uni-osnabrueck\.de>$`).MatchString(id) {
+	if id := header.Get("Message-ID"); !regexp.MustCompile(`^<[0-9a-f]{32}@example\.edu>$`).MatchString(id) {
 		t.Errorf("Message-ID = %q, want a unique ID in the sender's domain", id)
 	}
 	if ct := header.Get("Content-Type"); ct != "text/plain; charset=UTF-8" {
@@ -99,7 +99,7 @@ func TestBuildMessageReadsBackAsWritten(t *testing.T) {
 func TestBuildMessageIDsAreUnique(t *testing.T) {
 	ids := map[string]bool{}
 	for range 3 {
-		raw, err := buildMessage("noreply@uni-osnabrueck.de", expiryNotice(), time.Now())
+		raw, err := buildMessage("noreply@example.edu", expiryNotice(), time.Now())
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -115,8 +115,8 @@ func TestBuildMessageIDsAreUnique(t *testing.T) {
 // let it add headers, such as a Bcc to someone else.
 func TestBuildMessageRefusesALineBreakInAnAddress(t *testing.T) {
 	msg := expiryNotice()
-	msg.To = "a@uni-osnabrueck.de\r\nBcc: someone@example.com"
-	if _, err := buildMessage("noreply@uni-osnabrueck.de", msg, time.Now()); err == nil {
+	msg.To = "a@example.edu\r\nBcc: someone@example.com"
+	if _, err := buildMessage("noreply@example.edu", msg, time.Now()); err == nil {
 		t.Error("message built with a line break in the recipient")
 	}
 }
@@ -221,18 +221,18 @@ func TestNotifyDeliversThroughTheRelay(t *testing.T) {
 	relay := newFakeRelay(t, nil)
 	msg := expiryNotice()
 
-	s := &SMTP{Host: relay.addr, From: "noreply@uni-osnabrueck.de"}
+	s := &SMTP{Host: relay.addr, From: "noreply@example.edu"}
 	if err := s.Notify(context.Background(), msg); err != nil {
 		t.Fatalf("Notify: %v", err)
 	}
 
 	relay.mu.Lock()
 	defer relay.mu.Unlock()
-	if relay.from != "MAIL FROM:<noreply@uni-osnabrueck.de>" && !strings.HasPrefix(relay.from, "MAIL FROM:<noreply@uni-osnabrueck.de> ") {
+	if relay.from != "MAIL FROM:<noreply@example.edu>" && !strings.HasPrefix(relay.from, "MAIL FROM:<noreply@example.edu> ") {
 		t.Errorf("envelope sender = %q", relay.from)
 	}
-	if len(relay.to) != 1 || relay.to[0] != "RCPT TO:<juergen@uni-osnabrueck.de>" {
-		t.Errorf("envelope recipients = %q, want only juergen@uni-osnabrueck.de", relay.to)
+	if len(relay.to) != 1 || relay.to[0] != "RCPT TO:<juergen@example.edu>" {
+		t.Errorf("envelope recipients = %q, want only juergen@example.edu", relay.to)
 	}
 	header, body := readBack(t, relay.data)
 	if header.Get("To") != msg.To {
@@ -253,7 +253,7 @@ func TestNotifyReportsAnUnreachableRelay(t *testing.T) {
 	addr := ln.Addr().String()
 	ln.Close()
 
-	s := &SMTP{Host: addr, From: "noreply@uni-osnabrueck.de"}
+	s := &SMTP{Host: addr, From: "noreply@example.edu"}
 	if err := s.Notify(context.Background(), expiryNotice()); err == nil {
 		t.Error("Notify reported success with no relay listening")
 	}
@@ -285,7 +285,7 @@ func TestNotifyReportsARejectedRecipient(t *testing.T) {
 	} {
 		t.Run(tc.reply, func(t *testing.T) {
 			relay := newFakeRelay(t, map[string]string{"RCPT": tc.reply})
-			s := &SMTP{Host: relay.addr, From: "noreply@uni-osnabrueck.de"}
+			s := &SMTP{Host: relay.addr, From: "noreply@example.edu"}
 			err := s.Notify(context.Background(), expiryNotice())
 			if err == nil {
 				t.Fatal("Notify reported success for a refused recipient")
@@ -300,7 +300,7 @@ func TestNotifyReportsARejectedRecipient(t *testing.T) {
 // A refused sender means the relay is misconfigured: it must stay retried.
 func TestNotifyRetriesARefusedSender(t *testing.T) {
 	relay := newFakeRelay(t, map[string]string{"MAIL": "550 5.1.0 sender address rejected"})
-	s := &SMTP{Host: relay.addr, From: "noreply@uni-osnabrueck.de"}
+	s := &SMTP{Host: relay.addr, From: "noreply@example.edu"}
 	err := s.Notify(context.Background(), expiryNotice())
 	if err == nil {
 		t.Fatal("Notify reported success for a refused sender")
@@ -316,7 +316,7 @@ const ehloWithAuth = "250-relay\r\n250 AUTH PLAIN LOGIN"
 // With credentials set, Notify logs in with PLAIN before sending.
 func TestNotifyAuthenticatesWhenConfigured(t *testing.T) {
 	relay := newFakeRelay(t, map[string]string{"EHLO": ehloWithAuth})
-	s := &SMTP{Host: relay.addr, From: "noreply@uni-osnabrueck.de", Username: "keyosk", Password: "s3cret"}
+	s := &SMTP{Host: relay.addr, From: "noreply@example.edu", Username: "keyosk", Password: "s3cret"}
 	if err := s.Notify(context.Background(), expiryNotice()); err != nil {
 		t.Fatal(err)
 	}
@@ -335,7 +335,7 @@ func TestNotifyAuthenticatesWhenConfigured(t *testing.T) {
 // a relay inside the network trusts the host instead.
 func TestNotifySkipsAuthWithoutCredentials(t *testing.T) {
 	relay := newFakeRelay(t, map[string]string{"EHLO": ehloWithAuth})
-	s := &SMTP{Host: relay.addr, From: "noreply@uni-osnabrueck.de"}
+	s := &SMTP{Host: relay.addr, From: "noreply@example.edu"}
 	if err := s.Notify(context.Background(), expiryNotice()); err != nil {
 		t.Fatal(err)
 	}
@@ -356,7 +356,7 @@ func TestNotifyReportsAFailedLogin(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			relay := newFakeRelay(t, replies)
-			s := &SMTP{Host: relay.addr, From: "noreply@uni-osnabrueck.de", Username: "keyosk", Password: "wrong"}
+			s := &SMTP{Host: relay.addr, From: "noreply@example.edu", Username: "keyosk", Password: "wrong"}
 			err := s.Notify(context.Background(), expiryNotice())
 			if err == nil {
 				t.Fatal("Notify reported success")
@@ -392,7 +392,7 @@ func TestNotifyGivesUpOnAHungRelay(t *testing.T) {
 
 	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
 	defer cancel()
-	s := &SMTP{Host: ln.Addr().String(), From: "noreply@uni-osnabrueck.de"}
+	s := &SMTP{Host: ln.Addr().String(), From: "noreply@example.edu"}
 	start := time.Now()
 	err = s.Notify(ctx, expiryNotice())
 	if !errors.Is(err, context.DeadlineExceeded) {

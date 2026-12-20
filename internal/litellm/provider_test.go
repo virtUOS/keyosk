@@ -16,7 +16,7 @@ func testProvider() *Provider { return NewProvider(NewClient("http://127.0.0.1:1
 // from the handlers when the interface was introduced.
 func TestToKeyParamsPassesQuotaThrough(t *testing.T) {
 	params := testProvider().toKeyParams(keyprovider.KeyRequest{
-		User:      keyprovider.User{ID: "sub-1", Email: "s@uni-osnabrueck.de"},
+		User:      keyprovider.User{ID: "sub-1", Email: "s@example.edu"},
 		ExpiresAt: time.Now().Add(24 * time.Hour),
 		Limits: keyprovider.Limits{
 			Quotas: []keyprovider.QuotaWindow{{Budget: 0.1, Period: "24h"}},
@@ -38,13 +38,13 @@ func TestToKeyParamsPassesQuotaThrough(t *testing.T) {
 // key metadata would bypass.
 func TestToKeyParamsRecordsNoEmail(t *testing.T) {
 	params := testProvider().toKeyParams(keyprovider.KeyRequest{
-		User: keyprovider.User{ID: "sub-1", Email: "s@uni-osnabrueck.de"},
+		User: keyprovider.User{ID: "sub-1", Email: "s@example.edu"},
 	})
 	b, err := json.Marshal(params)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(string(b), "uni-osnabrueck.de") {
+	if strings.Contains(string(b), "example.edu") {
 		t.Errorf("key params carry the email: %s", b)
 	}
 	if params.UserID != "sub-1" {

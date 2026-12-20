@@ -170,7 +170,7 @@ func TestListAndCountMissingKeys(t *testing.T) {
 	if n, err := f.s.CountMissingKeys(f.ctx); err != nil || n != 0 {
 		t.Fatalf("count = %d, err = %v; want 0", n, err)
 	}
-	f.addUserWithKey(t, "sub-b", "b@uni-osnabrueck.de")
+	f.addUserWithKey(t, "sub-b", "b@example.edu")
 	f.markMissing(t)
 
 	n, err := f.s.CountMissingKeys(f.ctx)

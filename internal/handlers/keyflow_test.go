@@ -43,7 +43,7 @@ func newTestUI(t *testing.T, name string) (*UI, *keyprovider.Fake, *database.Sto
 	if err := store.SeedDefaultProfile(ctx); err != nil {
 		t.Fatal(err)
 	}
-	user, err := store.GetOrCreateUser(ctx, "sub-1", "s@uni-osnabrueck.de", "S")
+	user, err := store.GetOrCreateUser(ctx, "sub-1", "s@example.edu", "S")
 	if err != nil {
 		t.Fatal(err)
 	}

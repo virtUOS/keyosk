@@ -28,7 +28,7 @@ func newLimitSyncFixture(t *testing.T, name string) *limitSyncFixture {
 		t.Fatal(err)
 	}
 	f := &limitSyncFixture{s: s, ctx: ctx, def: def}
-	f.user, f.key = f.addUserWithKey(t, "sub-a", "a@uni-osnabrueck.de")
+	f.user, f.key = f.addUserWithKey(t, "sub-a", "a@example.edu")
 	f.markSynced(t, f.key, def)
 	return f
 }
@@ -90,7 +90,7 @@ func TestNewKeyIsPendingUntilSynced(t *testing.T) {
 		t.Fatalf("pending = %d, want 0 for a synced key", len(got))
 	}
 
-	_, k := f.addUserWithKey(t, "sub-b", "b@uni-osnabrueck.de")
+	_, k := f.addUserWithKey(t, "sub-b", "b@example.edu")
 	got := f.pending(t)
 	if len(got) != 1 || got[0].KeyID != k.ID {
 		t.Fatalf("pending = %+v, want only the new key", got)
@@ -98,7 +98,7 @@ func TestNewKeyIsPendingUntilSynced(t *testing.T) {
 	if got[0].ProfileID == nil || *got[0].ProfileID != f.def.ID {
 		t.Errorf("effective profile = %v, want the default %d", got[0].ProfileID, f.def.ID)
 	}
-	if got[0].OIDCSub != "sub-b" || got[0].Email != "b@uni-osnabrueck.de" {
+	if got[0].OIDCSub != "sub-b" || got[0].Email != "b@example.edu" {
 		t.Errorf("owner = %q/%q, want sub-b and its email", got[0].OIDCSub, got[0].Email)
 	}
 
@@ -188,7 +188,7 @@ func TestReassigningAUserMarksTheirKey(t *testing.T) {
 func TestChangingTheDefaultMarksUnassignedUsers(t *testing.T) {
 	f := newLimitSyncFixture(t, "ls-default")
 	own := f.createProfile(t, "own", 10)
-	assigned, k := f.addUserWithKey(t, "sub-b", "b@uni-osnabrueck.de")
+	assigned, k := f.addUserWithKey(t, "sub-b", "b@example.edu")
 	if err := f.s.SetUserProfileUntil(f.ctx, assigned.ID, &own.ID, nil, nil, false); err != nil {
 		t.Fatal(err)
 	}
@@ -226,7 +226,7 @@ func TestKeyWithoutAnyProfileIsPending(t *testing.T) {
 // A key that failed during the current run is left for the next one.
 func TestFailedKeyIsSkippedUntilTheNextRun(t *testing.T) {
 	f := newLimitSyncFixture(t, "ls-failed")
-	_, k := f.addUserWithKey(t, "sub-b", "b@uni-osnabrueck.de")
+	_, k := f.addUserWithKey(t, "sub-b", "b@example.edu")
 
 	runStart := time.Now()
 	failedAt := runStart.Add(250 * time.Millisecond)
@@ -271,7 +271,7 @@ func TestPendingListsNeverFailedKeysFirst(t *testing.T) {
 	if _, err := f.s.MarkAllLimitsPending(f.ctx); err != nil {
 		t.Fatal(err)
 	}
-	_, k := f.addUserWithKey(t, "sub-b", "b@uni-osnabrueck.de")
+	_, k := f.addUserWithKey(t, "sub-b", "b@example.edu")
 
 	got, err := f.s.PendingLimitSyncs(f.ctx, time.Now(), 1)
 	if err != nil {
@@ -284,7 +284,7 @@ func TestPendingListsNeverFailedKeysFirst(t *testing.T) {
 
 func TestMarkAllLimitsPending(t *testing.T) {
 	f := newLimitSyncFixture(t, "ls-all")
-	_, k := f.addUserWithKey(t, "sub-b", "b@uni-osnabrueck.de")
+	_, k := f.addUserWithKey(t, "sub-b", "b@example.edu")
 	f.markSynced(t, k, f.def)
 
 	n, err := f.s.MarkAllLimitsPending(f.ctx)
@@ -311,8 +311,8 @@ func TestLimitSyncStatus(t *testing.T) {
 		t.Fatalf("status = %+v, want nothing pending", st)
 	}
 
-	_, kb := f.addUserWithKey(t, "sub-b", "b@uni-osnabrueck.de")
-	uc, _ := f.addUserWithKey(t, "sub-c", "c@uni-osnabrueck.de")
+	_, kb := f.addUserWithKey(t, "sub-b", "b@example.edu")
+	uc, _ := f.addUserWithKey(t, "sub-c", "c@example.edu")
 	if err := f.s.SetUserProfileUntil(f.ctx, uc.ID, &other.ID, nil, nil, false); err != nil {
 		t.Fatal(err)
 	}
@@ -330,7 +330,7 @@ func TestLimitSyncStatus(t *testing.T) {
 	if st.PendingByProfile[f.def.ID] != 1 || st.PendingByProfile[other.ID] != 1 {
 		t.Errorf("by profile = %v, want one each on %d and %d", st.PendingByProfile, f.def.ID, other.ID)
 	}
-	if len(st.RecentFailures) != 1 || st.RecentFailures[0].Email != "b@uni-osnabrueck.de" ||
+	if len(st.RecentFailures) != 1 || st.RecentFailures[0].Email != "b@example.edu" ||
 		st.RecentFailures[0].Error != "gateway down" {
 		t.Errorf("failures = %+v, want b's gateway error", st.RecentFailures)
 	}
@@ -349,7 +349,7 @@ func (f *limitSyncFixture) expire(t *testing.T, k *APIKey) {
 // brings it back.
 func TestExpiredKeyIsNotPendingUntilExtended(t *testing.T) {
 	f := newLimitSyncFixture(t, "ls-expired")
-	_, k := f.addUserWithKey(t, "sub-b", "b@uni-osnabrueck.de")
+	_, k := f.addUserWithKey(t, "sub-b", "b@example.edu")
 	f.expire(t, k)
 
 	if got := f.pending(t); len(got) != 0 {
@@ -384,7 +384,7 @@ func TestProfileEditSkipsExpiredKeys(t *testing.T) {
 // whose last push failed is neither pending nor listed as a failure.
 func TestLimitSyncStatusIgnoresExpiredKeys(t *testing.T) {
 	f := newLimitSyncFixture(t, "ls-status-expired")
-	_, k := f.addUserWithKey(t, "sub-b", "b@uni-osnabrueck.de")
+	_, k := f.addUserWithKey(t, "sub-b", "b@example.edu")
 	if err := f.s.MarkLimitSyncFailed(f.ctx, k.ID, "Key not found", time.Now()); err != nil {
 		t.Fatal(err)
 	}
@@ -403,8 +403,8 @@ func TestLimitSyncStatusIgnoresExpiredKeys(t *testing.T) {
 // labelled with, so their key is pending until a push records the new values.
 func TestOwnerNameOrEmailChangeMarksTheKey(t *testing.T) {
 	for _, tc := range []struct{ name, email string }{
-		{"renamed", "a@uni-osnabrueck.de"},
-		{"sub-a", "new@uni-osnabrueck.de"},
+		{"renamed", "a@example.edu"},
+		{"sub-a", "new@example.edu"},
 	} {
 		t.Run(tc.name+"/"+tc.email, func(t *testing.T) {
 			f := newLimitSyncFixture(t, "ls-owner-"+tc.name)
@@ -430,7 +430,7 @@ func TestOwnerNameOrEmailChangeMarksTheKey(t *testing.T) {
 // A login that changes nothing leaves the key alone.
 func TestUnchangedLoginLeavesTheKey(t *testing.T) {
 	f := newLimitSyncFixture(t, "ls-owner-same")
-	if _, err := f.s.GetOrCreateUser(f.ctx, "sub-a", "a@uni-osnabrueck.de", "sub-a"); err != nil {
+	if _, err := f.s.GetOrCreateUser(f.ctx, "sub-a", "a@example.edu", "sub-a"); err != nil {
 		t.Fatal(err)
 	}
 	if got := f.pending(t); len(got) != 0 {

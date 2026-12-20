@@ -105,7 +105,7 @@ func TestAdminChangesStartTheLimitSync(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	u, err := store.GetOrCreateUser(ctx, "sub-x", "x@uni-osnabrueck.de", "X")
+	u, err := store.GetOrCreateUser(ctx, "sub-x", "x@example.edu", "X")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -172,7 +172,7 @@ func TestPanelShowsPendingAndFailedKeys(t *testing.T) {
 	a, store, token, stub := newSyncTestAdmin(t, "alsync-pending")
 	ctx := context.Background()
 	for _, sub := range []string{"a", "b"} {
-		u, err := store.GetOrCreateUser(ctx, sub, sub+"@uni-osnabrueck.de", sub)
+		u, err := store.GetOrCreateUser(ctx, sub, sub+"@example.edu", sub)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -194,7 +194,7 @@ func TestPanelShowsPendingAndFailedKeys(t *testing.T) {
 		fmt.Sprintf(i18n.T(lang, "admin.sync.pending"), 2),
 		i18n.T(lang, "admin.sync.running"),
 		fmt.Sprintf(i18n.T(lang, "admin.sync.failed.one"), 1),
-		"b@uni-osnabrueck.de",
+		"b@example.edu",
 		"gateway said 500",
 		"2 " + i18n.T(lang, "admin.sync.badge"),
 	} {
@@ -221,7 +221,7 @@ func TestFormatInterval(t *testing.T) {
 func TestPanelWordsASinglePendingKey(t *testing.T) {
 	a, store, token, _ := newSyncTestAdmin(t, "alsync-one")
 	ctx := context.Background()
-	u, err := store.GetOrCreateUser(ctx, "a", "a@uni-osnabrueck.de", "a")
+	u, err := store.GetOrCreateUser(ctx, "a", "a@example.edu", "a")
 	if err != nil {
 		t.Fatal(err)
 	}

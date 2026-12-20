@@ -64,7 +64,7 @@ func TestGenerateKeyLabelsTheOwner(t *testing.T) {
 		u := fake.Created[0].User
 		wantEmail := ""
 		if withEmail {
-			wantEmail = "s@uni-osnabrueck.de"
+			wantEmail = "s@example.edu"
 		}
 		if u.Name != "S" || u.Email != wantEmail {
 			t.Errorf("email option %v: user = %+v, want name S and email %q", withEmail, u, wantEmail)

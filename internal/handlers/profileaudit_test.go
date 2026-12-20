@@ -177,7 +177,7 @@ func TestRefusedProfileDeletesAreNotAudited(t *testing.T) {
 	if _, err := store.CreateProfile(ctx, assigned, nil); err != nil {
 		t.Fatal(err)
 	}
-	u, err := store.GetOrCreateUser(ctx, "sub-l", "l@uni-osnabrueck.de", "L")
+	u, err := store.GetOrCreateUser(ctx, "sub-l", "l@example.edu", "L")
 	if err != nil {
 		t.Fatal(err)
 	}

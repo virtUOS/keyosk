@@ -55,7 +55,7 @@ func (lt *loginTest) backchannelLogout(token string) *httptest.ResponseRecorder 
 // hands over to the provider to end the session there too.
 func TestLogoutEndsTheSession(t *testing.T) {
 	lt := newLoginTest(t, "logout1")
-	login := lt.login(t, oidctest.Claims{Sub: "sub-1", Email: "a@uni-osnabrueck.de"})
+	login := lt.login(t, oidctest.Claims{Sub: "sub-1", Email: "a@example.edu"})
 	cookie := sessionCookie(t, login)
 	idToken := lt.sessionOf(t, login).IDToken
 
@@ -110,9 +110,9 @@ func TestLogoutWithoutASession(t *testing.T) {
 // on every device, and no one else's.
 func TestBackchannelLogoutEndsTheSubjectsSessions(t *testing.T) {
 	lt := newLoginTest(t, "logout3")
-	laptop := sessionCookie(t, lt.login(t, oidctest.Claims{Sub: "sub-1", Email: "a@uni-osnabrueck.de"}))
-	phone := sessionCookie(t, lt.login(t, oidctest.Claims{Sub: "sub-1", Email: "a@uni-osnabrueck.de"}))
-	other := sessionCookie(t, lt.login(t, oidctest.Claims{Sub: "sub-2", Email: "b@uni-osnabrueck.de"}))
+	laptop := sessionCookie(t, lt.login(t, oidctest.Claims{Sub: "sub-1", Email: "a@example.edu"}))
+	phone := sessionCookie(t, lt.login(t, oidctest.Claims{Sub: "sub-1", Email: "a@example.edu"}))
+	other := sessionCookie(t, lt.login(t, oidctest.Claims{Sub: "sub-2", Email: "b@example.edu"}))
 
 	rec := lt.backchannelLogout(lt.idp.SignLogoutToken(t, oidctest.NewLogoutToken("sub-1", "keyosk")))
 
@@ -131,7 +131,7 @@ func TestBackchannelLogoutEndsTheSubjectsSessions(t *testing.T) {
 // an old one posted again ends nothing.
 func TestBackchannelLogoutRejectsABadToken(t *testing.T) {
 	lt := newLoginTest(t, "logout4")
-	cookie := sessionCookie(t, lt.login(t, oidctest.Claims{Sub: "sub-1", Email: "a@uni-osnabrueck.de"}))
+	cookie := sessionCookie(t, lt.login(t, oidctest.Claims{Sub: "sub-1", Email: "a@example.edu"}))
 	withClaims := func(claims map[string]any) string {
 		tok := oidctest.NewLogoutToken("sub-1", "keyosk")
 		tok.Claims = claims
@@ -158,7 +158,7 @@ func TestBackchannelLogoutRejectsABadToken(t *testing.T) {
 // it must answer 401 once the session is gone, however it went.
 func TestSessionStatus(t *testing.T) {
 	lt := newLoginTest(t, "logout5")
-	cookie := sessionCookie(t, lt.login(t, oidctest.Claims{Sub: "sub-1", Email: "a@uni-osnabrueck.de"}))
+	cookie := sessionCookie(t, lt.login(t, oidctest.Claims{Sub: "sub-1", Email: "a@example.edu"}))
 
 	if rec := request(lt.ui.SessionStatus, http.MethodGet, "/session/status", cookie); rec.Code != http.StatusOK {
 		t.Errorf("with a session: %d, want 200", rec.Code)

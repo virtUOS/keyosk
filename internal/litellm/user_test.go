@@ -192,13 +192,13 @@ func TestUpsertUserAsksForNoKey(t *testing.T) {
 // an existing user picks up a changed name or address.
 func TestUpsertUserSendsAliasAndEmail(t *testing.T) {
 	srv, bodies := recordBodies(t, http.StatusConflict, `{}`)
-	u := keyprovider.User{ID: "u1", Name: "alice", Email: "a@uni-osnabrueck.de"}
+	u := keyprovider.User{ID: "u1", Name: "alice", Email: "a@example.edu"}
 	if err := NewClient(srv.URL, "mk").UpsertUser(context.Background(), u, nil); err != nil {
 		t.Fatal(err)
 	}
 	for _, path := range []string{"/user/new", "/user/update"} {
 		b := bodies[path]
-		if b["user_alias"] != "alice" || b["user_email"] != "a@uni-osnabrueck.de" {
+		if b["user_alias"] != "alice" || b["user_email"] != "a@example.edu" {
 			t.Errorf("%s alias/email = %v/%v, want alice and the address", path, b["user_alias"], b["user_email"])
 		}
 	}
@@ -227,7 +227,7 @@ func TestUpsertUserReportsTheConflictWhenTheUpdateFails(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/user/new" {
 			w.WriteHeader(http.StatusConflict)
-			w.Write([]byte(`{"error":"User with email a@uni-osnabrueck.de already exists"}`))
+			w.Write([]byte(`{"error":"User with email a@example.edu already exists"}`))
 			return
 		}
 		w.WriteHeader(http.StatusNotFound)
@@ -235,7 +235,7 @@ func TestUpsertUserReportsTheConflictWhenTheUpdateFails(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	u := keyprovider.User{ID: "u1", Email: "a@uni-osnabrueck.de"}
+	u := keyprovider.User{ID: "u1", Email: "a@example.edu"}
 	err := NewClient(srv.URL, "mk").UpsertUser(context.Background(), u, nil)
 	if err == nil {
 		t.Fatal("upsert succeeded though the update failed")

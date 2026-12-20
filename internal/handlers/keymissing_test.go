@@ -203,7 +203,7 @@ func TestDeleteRemovesAMarkedKey(t *testing.T) {
 func TestPanelShowsAMarkedKey(t *testing.T) {
 	a, store, token, _ := newSyncTestAdmin(t, "missing-panel")
 	ctx := context.Background()
-	user, err := store.GetOrCreateUser(ctx, "sub-holder", "holder@uni-osnabrueck.de", "Holder")
+	user, err := store.GetOrCreateUser(ctx, "sub-holder", "holder@example.edu", "Holder")
 	if err != nil {
 		t.Fatal(err)
 	}

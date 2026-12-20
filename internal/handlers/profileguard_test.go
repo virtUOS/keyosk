@@ -58,7 +58,7 @@ func TestAdminCannotDeleteAnAssignedProfile(t *testing.T) {
 	if _, err := store.CreateProfile(ctx, p, nil); err != nil {
 		t.Fatal(err)
 	}
-	u, err := store.GetOrCreateUser(ctx, "sub-x", "x@uni-osnabrueck.de", "X")
+	u, err := store.GetOrCreateUser(ctx, "sub-x", "x@example.edu", "X")
 	if err != nil {
 		t.Fatal(err)
 	}

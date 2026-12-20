@@ -22,7 +22,7 @@ import (
 
 // actingAdminEmail is who the test's session belongs to: the admin pressing
 // the buttons.
-const actingAdminEmail = "acting@uni-osnabrueck.de"
+const actingAdminEmail = "acting@example.edu"
 
 // newAuthTestStore opens a migrated in-memory store.
 func newAuthTestStore(t *testing.T, name string) *database.Store {
@@ -145,7 +145,7 @@ func TestAdminRemovalTakesEffectOnTheNextRequest(t *testing.T) {
 // Promoting from the panel flags the account and audits who did it to whom.
 func TestGrantAdminHandlerFlagsTheAccountAndAudits(t *testing.T) {
 	a, store, token, _ := newTestAdmin(t, "acct-grant1")
-	other, err := store.GetOrCreateUser(context.Background(), "sub-other", "other@uni-osnabrueck.de", "Other")
+	other, err := store.GetOrCreateUser(context.Background(), "sub-other", "other@example.edu", "Other")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -162,7 +162,7 @@ func TestGrantAdminHandlerFlagsTheAccountAndAudits(t *testing.T) {
 	if e == nil || e.Action != database.AuditAdminGranted {
 		t.Fatalf("audit = %+v, want an %s event", e, database.AuditAdminGranted)
 	}
-	if e.ActorEmail != "acting@uni-osnabrueck.de" || e.SubjectEmail != "other@uni-osnabrueck.de" ||
+	if e.ActorEmail != "acting@example.edu" || e.SubjectEmail != "other@example.edu" ||
 		e.SubjectID == nil || *e.SubjectID != other.ID {
 		t.Errorf("audit = %+v, want the acting admin as actor and the account as subject", e)
 	}
@@ -208,7 +208,7 @@ func TestRevokeAdminHandlerRefusesSelfRevoke(t *testing.T) {
 func TestRevokeAdminHandlerUnflagsAndAudits(t *testing.T) {
 	a, store, token, _ := newTestAdmin(t, "acct-revoke2")
 	ctx := context.Background()
-	other, err := store.GetOrCreateUser(ctx, "sub-other", "other@uni-osnabrueck.de", "Other")
+	other, err := store.GetOrCreateUser(ctx, "sub-other", "other@example.edu", "Other")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -222,7 +222,7 @@ func TestRevokeAdminHandlerUnflagsAndAudits(t *testing.T) {
 		t.Error("the flag survived the removal")
 	}
 	e := lastAudit(t, store)
-	if e == nil || e.Action != database.AuditAdminRevoked || e.SubjectEmail != "other@uni-osnabrueck.de" {
+	if e == nil || e.Action != database.AuditAdminRevoked || e.SubjectEmail != "other@example.edu" {
 		t.Errorf("audit = %+v, want an %s event for the account", e, database.AuditAdminRevoked)
 	}
 }
@@ -231,8 +231,8 @@ func TestRevokeAdminHandlerUnflagsAndAudits(t *testing.T) {
 // other admin's row does.
 func TestAdminRowsMarkSelfAsUnremovable(t *testing.T) {
 	admins := []database.User{
-		{ID: 1, Email: "acting@uni-osnabrueck.de"},
-		{ID: 2, Email: "other@uni-osnabrueck.de"},
+		{ID: 1, Email: "acting@example.edu"},
+		{ID: 2, Email: "other@example.edu"},
 	}
 
 	rows := adminRows(admins, 1)
@@ -251,8 +251,8 @@ func TestAdminRowsMarkSelfAsUnremovable(t *testing.T) {
 // The promotion form offers only accounts that are not admins yet.
 func TestAdminCandidatesLeaveOutAdmins(t *testing.T) {
 	users := []database.User{
-		{ID: 1, Email: "admin@uni-osnabrueck.de", IsAdmin: true},
-		{ID: 2, Email: "student@uni-osnabrueck.de"},
+		{ID: 1, Email: "admin@example.edu", IsAdmin: true},
+		{ID: 2, Email: "student@example.edu"},
 	}
 
 	got := adminCandidates(users)
@@ -267,7 +267,7 @@ func TestAdminCandidatesLeaveOutAdmins(t *testing.T) {
 func TestAdminChangesRefusedWhenGroupManaged(t *testing.T) {
 	a, store, token, _ := newTestAdmin(t, "acct-group1")
 	a.cfg.AdminGroup = "ai-admin"
-	other, err := store.GetOrCreateUser(context.Background(), "sub-other", "other@uni-osnabrueck.de", "Other")
+	other, err := store.GetOrCreateUser(context.Background(), "sub-other", "other@example.edu", "Other")
 	if err != nil {
 		t.Fatal(err)
 	}

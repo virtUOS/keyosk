@@ -36,7 +36,7 @@ func newFlagProvider(t *testing.T, name, group string) (*Provider, *database.Sto
 func login(t *testing.T, p *Provider, isAdmin *bool) *database.User {
 	t.Helper()
 	u, err := p.GetOrCreateUser(context.Background(),
-		&UserInfo{Subject: "sub-1", Email: "a@uni-osnabrueck.de", Name: "A", IsAdmin: isAdmin})
+		&UserInfo{Subject: "sub-1", Email: "a@example.edu", Name: "A", IsAdmin: isAdmin})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -88,7 +88,7 @@ func TestLoginWithoutTheClaimSaysSoInTheAudit(t *testing.T) {
 	login(t, p, ptr(true))
 
 	u, err := p.GetOrCreateUser(context.Background(),
-		&UserInfo{Subject: "sub-1", Email: "a@uni-osnabrueck.de", Name: "A", IsAdmin: ptr(false), AdminClaimAbsent: true})
+		&UserInfo{Subject: "sub-1", Email: "a@example.edu", Name: "A", IsAdmin: ptr(false), AdminClaimAbsent: true})
 	if err != nil {
 		t.Fatal(err)
 	}

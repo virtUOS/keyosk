@@ -14,7 +14,7 @@ import (
 // table.
 func TestSecurityHeadersApplied(t *testing.T) {
 	r := chi.NewRouter()
-	r.Use(handlers.SecurityHeaders(true, "https://login.uni-osnabrueck.de"))
+	r.Use(handlers.SecurityHeaders(true, "https://login.example.edu"))
 	r.Get("/", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) })
 
 	rec := httptest.NewRecorder()
@@ -40,7 +40,7 @@ func TestSecurityHeadersApplied(t *testing.T) {
 	// The sign-out form posts to /logout, which redirects to the provider.
 	// Chromium applies form-action to that redirect, so the IdP origin must be
 	// listed or sign-out silently does nothing.
-	if !strings.Contains(csp, "form-action 'self' https://login.uni-osnabrueck.de") {
+	if !strings.Contains(csp, "form-action 'self' https://login.example.edu") {
 		t.Errorf("CSP form-action does not allow the IdP; got %q", csp)
 	}
 }

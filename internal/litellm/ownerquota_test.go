@@ -52,7 +52,7 @@ func TestCreateKeyPutsWidestWindowOnTheOwner(t *testing.T) {
 	g := newGatewayStub(t)
 
 	_, err := NewProvider(NewClient(g.srv.URL, "mk")).CreateKey(context.Background(), keyprovider.KeyRequest{
-		Alias: "someone@uni-osnabrueck.de",
+		Alias: "someone@example.edu",
 		User:  keyprovider.User{ID: "oidc-sub-123"},
 		Limits: keyprovider.Limits{Quotas: []keyprovider.QuotaWindow{
 			{Budget: 0.0001, Period: "1h"},

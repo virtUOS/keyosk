@@ -59,7 +59,7 @@
       "username": "student",
       "enabled": true,
       "emailVerified": true,
-      "email": "student@uni-osnabrueck.de",
+      "email": "student@example.edu",
       "firstName": "Test",
       "lastName": "Student",
       "credentials": [
