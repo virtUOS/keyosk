@@ -115,6 +115,11 @@ type Config struct {
 	// wrong or restored heals within it.
 	KeyMissingGracePeriod time.Duration
 
+	// AuditRetentionDays is how long the audit log keeps an event, with the
+	// actor's and the subject's address, before it is deleted. Zero keeps
+	// every event.
+	AuditRetentionDays int
+
 	// TrustedProxies are the peers whose X-Forwarded-For is believed when
 	// logging the client address. A request from anywhere else is logged with
 	// the address that opened the connection, whatever headers it carries.
@@ -139,6 +144,10 @@ var obsoleteSettings = []struct{ name, reason string }{
 }
 
 const adminRecordedOnAccount = "admin rights are recorded on the account, see https://virtuos.github.io/keyosk/administrators/"
+
+// maxAuditRetentionDays is a hundred years, more than any retention an
+// operator would mean.
+const maxAuditRetentionDays = 36500
 
 // defaultTrustedProxies are the loopback and private ranges, IPv4 and IPv6.
 var defaultTrustedProxies = []string{
@@ -250,6 +259,15 @@ func Load() (*Config, error) {
 		return nil, fmt.Errorf("KEY_MISSING_GRACE_PERIOD must be a positive duration such as 24h")
 	}
 	cfg.KeyMissingGracePeriod = grace
+
+	// The cap keeps the cutoff from overflowing: with a large enough value,
+	// subtracting it from now lands in the future, and the first prune would
+	// delete the whole log.
+	retention, err := strconv.Atoi(envOr("AUDIT_LOG_RETENTION_DAYS", "90"))
+	if err != nil || retention < 0 || retention > maxAuditRetentionDays {
+		return nil, fmt.Errorf("AUDIT_LOG_RETENTION_DAYS must be a whole number of days up to %d, or 0 to keep every event", maxAuditRetentionDays)
+	}
+	cfg.AuditRetentionDays = retention
 
 	proxies, err := parseTrustedProxies(os.Getenv("TRUSTED_PROXIES"))
 	if err != nil {

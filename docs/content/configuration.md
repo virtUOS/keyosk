@@ -38,6 +38,7 @@ in:
 | `LIMIT_SYNC_WORKERS` | no       | `1`         | How many limit updates Keyosk sends to the gateway at once. One is gentle on the gateway but slow for large changes: about 25 minutes for 5,000 keys |
 | `LIMIT_SYNC_INTERVAL` | no      | `5m`        | How often the limit sync retries keys whose update failed. Admin changes start a run straight away and do not wait for it |
 | `KEY_MISSING_GRACE_PERIOD` | no | `24h`       | How long a key the gateway no longer has stays marked as missing before Keyosk removes its record. A key that returns in time is unmarked. See [Keys deleted in the gateway](concepts/profiles.md#how-profile-changes-reach-existing-keys) |
+| `AUDIT_LOG_RETENTION_DAYS` | no | `90`        | How many days the audit log keeps an event, with the email addresses of who made the change and whose key or profile it was; `0` keeps every event. See [Personal data](installation.md#personal-data) |
 
 
 ## OIDC client registration

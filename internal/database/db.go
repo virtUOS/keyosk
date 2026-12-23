@@ -916,6 +916,17 @@ func (s *Store) RecordAudit(ctx context.Context, e *AuditEvent) error {
 	return err
 }
 
+// DeleteAuditEventsBefore deletes the events recorded before the cutoff, and
+// says how many there were.
+func (s *Store) DeleteAuditEventsBefore(ctx context.Context, cutoff time.Time) (int64, error) {
+	res, err := s.db.NewDelete().Model((*AuditEvent)(nil)).
+		Where("created_at < ?", cutoff).Exec(ctx)
+	if err != nil {
+		return 0, err
+	}
+	return res.RowsAffected()
+}
+
 // ListAuditEvents returns the most recent events, newest first.
 func (s *Store) ListAuditEvents(ctx context.Context, limit int) ([]AuditEvent, error) {
 	if limit <= 0 {
