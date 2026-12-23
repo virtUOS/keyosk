@@ -234,6 +234,12 @@ var messages = map[string]map[Lang]string{
 	"admin.delete":                  {DE: "Löschen", EN: "Delete"},
 	"admin.revoke.key":              {DE: "Schlüssel widerrufen", EN: "Revoke key"},
 	"admin.actions":                 {DE: "Aktionen", EN: "Actions"},
+	// The dialog for deleting a profile that has users.
+	"admin.delete.title":    {DE: "Profil löschen", EN: "Delete profile"},
+	"admin.delete.assigned": {DE: "Zugewiesene Benutzende: %d. Verschieben nach", EN: "Assigned users: %d. Move them to"},
+	"admin.delete.choose":   {DE: "Bitte wählen …", EN: "Choose …"},
+	"admin.delete.hint":     {DE: "Ihre Schlüssel erhalten die Limits des neuen Profils. Fristen bleiben bestehen.", EN: "Their keys get the new profile's limits. Deadlines stay in place."},
+	"admin.delete.move":     {DE: "Verschieben und löschen", EN: "Move and delete"},
 	// Why a menu entry is greyed out, shown under it.
 	"admin.delete.default":   {DE: "Das Standardprofil kann nicht gelöscht werden.", EN: "The default profile cannot be deleted."},
 	"admin.revoke.nokey":     {DE: "Kein Schlüssel vorhanden.", EN: "There is no key."},

@@ -231,10 +231,14 @@ type adminData struct {
 	// so "default" in the table is a number rather than a mystery.
 	DefaultKeyDays int
 	Profiles       []database.Profile
-	Users          []userRow
-	Audit          []database.AuditEvent
-	Flash          string
-	CSRFToken      string
+	// AssignedUsers counts the users on each profile by its ID, without those
+	// who only follow the default. Deleting a profile that has some asks where
+	// to move them.
+	AssignedUsers map[int64]int
+	Users         []userRow
+	Audit         []database.AuditEvent
+	Flash         string
+	CSRFToken     string
 	// BudgetUnit labels quota amounts
 	BudgetUnit string
 	// Admins are the rows of the Admins tab, and Candidates the accounts its
@@ -273,11 +277,13 @@ func (a *Admin) Panel(w http.ResponseWriter, r *http.Request) {
 		keyByUser[k.UserID] = k
 	}
 
+	assigned := make(map[int64]int, len(profiles))
 	users := make([]userRow, len(rawUsers))
 	for i, u := range rawUsers {
 		row := userRow{User: u}
 		if u.ProfileID != nil {
 			row.ProfileIDVal = *u.ProfileID
+			assigned[*u.ProfileID]++
 		}
 		if u.ProfileExpiresAt != nil {
 			row.ExpiresAt = u.ProfileExpiresAt.Format("2006-01-02")
@@ -332,6 +338,7 @@ func (a *Admin) Panel(w http.ResponseWriter, r *http.Request) {
 		AvailableModels: a.models.Models(mctx),
 		DefaultKeyDays:  a.cfg.KeyDurationDays,
 		Profiles:        profiles,
+		AssignedUsers:   assigned,
 		Users:           users,
 		Audit:           audit,
 		Flash:           flash,
@@ -432,6 +439,9 @@ func (a *Admin) auditDemoted(r *http.Request, names []string) {
 }
 
 // DeleteProfile handles POST /admin/profiles/{id}/delete.
+//
+// move_to says where the users assigned to the profile go: a profile's id, or
+// 0 to follow the default. Without it a profile that has users is refused.
 func (a *Admin) DeleteProfile(w http.ResponseWriter, r *http.Request) {
 	defer a.kickSync()
 
@@ -440,20 +450,42 @@ func (a *Admin) DeleteProfile(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "invalid id", http.StatusBadRequest)
 		return
 	}
+	moveTo := r.FormValue("move_to")
+	var target *int64
+	if moveTo != "" && moveTo != "0" {
+		to, err := strconv.ParseInt(moveTo, 10, 64)
+		if err != nil || to < 1 {
+			http.Error(w, "invalid move_to", http.StatusBadRequest)
+			return
+		}
+		target = &to
+	}
 	// Loaded first, since the audit row needs the name and what the profile
 	// was once it is gone.
 	prev, err := a.store.GetProfile(r.Context(), id)
 	if err != nil {
 		slog.Warn("delete profile: load for audit", "profile", id, "err", err)
 	}
-	if err := a.store.DeleteProfile(r.Context(), id); errors.Is(err, database.ErrDefaultProfile) {
+	var moved []database.User
+	if moveTo == "" {
+		err = a.store.DeleteProfile(r.Context(), id)
+	} else {
+		moved, err = a.store.DeleteProfileAndMoveUsers(r.Context(), id, target)
+	}
+	if errors.Is(err, database.ErrDefaultProfile) {
 		slog.Info("refused to delete the default profile", "profile", id)
 		http.Redirect(w, r, "/admin?flash=The+default+profile+cannot+be+deleted.+Mark+another+profile+as+default+first.", http.StatusFound)
 		return
 	} else if inUse := (*database.ProfileInUseError)(nil); errors.As(err, &inUse) {
 		slog.Info("refused to delete an assigned profile", "profile", id, "users", inUse.Users)
-		msg := fmt.Sprintf("Profile is assigned to %d user(s). Move them to another profile first.", inUse.Users)
+		// The panel asks for a target when a profile has users, so this one got
+		// its first after the page was loaded.
+		msg := fmt.Sprintf("Profile is assigned to %d user(s). Delete it again to choose where to move them.", inUse.Users)
 		http.Redirect(w, r, "/admin?flash="+url.QueryEscape(msg), http.StatusFound)
+		return
+	} else if errors.Is(err, database.ErrMoveTarget) {
+		slog.Info("refused to move users to a missing profile", "profile", id, "target", moveTo)
+		http.Redirect(w, r, "/admin?flash=The+profile+to+move+the+users+to+no+longer+exists.+Nothing+was+changed.", http.StatusFound)
 		return
 	} else if err != nil {
 		slog.Error("delete profile", "err", err)
@@ -463,7 +495,37 @@ func (a *Admin) DeleteProfile(w http.ResponseWriter, r *http.Request) {
 	if prev != nil {
 		a.audit(r, database.AuditProfileDeleted, prev.Name, nil, describeProfile(prev, prev.Quotas))
 	}
-	http.Redirect(w, r, "/admin?flash=Profile+deleted", http.StatusFound)
+	msg := "Profile deleted"
+	if len(moved) > 0 {
+		from := fmt.Sprintf("profile #%d", id)
+		if prev != nil {
+			from = prev.Name
+		}
+		name, shown := "default", "the default profile"
+		if target != nil {
+			name = "profile #" + moveTo
+			if p, err := a.store.GetProfile(r.Context(), *target); err == nil {
+				name = p.Name
+			}
+			shown = name
+		}
+		a.auditMoved(r, moved, from, name)
+		msg = fmt.Sprintf("Profile deleted, %d user(s) moved to %s", len(moved), shown)
+	}
+	http.Redirect(w, r, "/admin?flash="+url.QueryEscape(msg), http.StatusFound)
+}
+
+// auditMoved records each user's new assignment, so that the log answers who
+// changed one person's profile, not only that a profile was deleted.
+func (a *Admin) auditMoved(r *http.Request, moved []database.User, from, to string) {
+	for i := range moved {
+		u := &moved[i]
+		detail := to
+		if u.ProfileExpiresAt != nil {
+			detail += " until " + u.ProfileExpiresAt.Format("2006-01-02")
+		}
+		a.audit(r, database.AuditProfileSet, u.Email, &u.ID, detail+", moved from "+from)
+	}
 }
 
 // SetUserProfile handles POST /admin/users/{id}/profile.

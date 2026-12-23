@@ -6,6 +6,9 @@ person has one, either assigned by an admin or the default profile.
 The admin panel at `/admin` provides:
 
 - **Profiles** — create and edit profiles with model restrictions, TPM/RPM limits, and budget caps. Mark one profile as default; it applies to users with no explicit profile assignment.
+  Deleting a profile that has users asks where to move them: to another profile,
+  or back to following the default. A deadline on an assignment stays, and
+  anyone due to switch to the deleted profile later switches to the chosen one.
 - **Users** — view everyone who has logged in, see their key prefix and expiry,
   assign a profile, and revoke a key. An assignment can carry a deadline: set a
   date and the user reverts to the default profile when it passes, or to a
@@ -65,7 +68,8 @@ Limits are pushed to the gateway when a key is issued. After that, a background
 everything that can change what a key should enforce:
 
 - an admin edits a profile's models, TPM/RPM limits or quota windows,
-- an admin moves a user to another profile,
+- an admin moves a user to another profile, or deletes a profile and moves its
+  users,
 - another profile becomes the default (this affects every user without a
   profile of their own),
 - a time-limited assignment runs out,

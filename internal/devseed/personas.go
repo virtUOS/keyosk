@@ -67,6 +67,11 @@ var Profiles = []ProfileSpec{
 		KeyDays:     3,
 	},
 	{
+		// Set aside for the browser tests, like logout, the one user on it.
+		Name:        "Closing",
+		Description: "One user; deleted by the browser tests.",
+	},
+	{
 		Name:        "Scratch",
 		Description: "Edited by the browser tests.",
 	},
@@ -114,7 +119,7 @@ var Personas = []Persona{
 		Shows:    "a key with usage on two models"},
 	{Sub: "nokey", Shows: "no key yet"},
 	{Sub: "keyflow", Shows: "no key; for the browser tests' key flow"},
-	{Sub: "logout", Shows: "no key; for the browser tests' logout"},
+	{Sub: "logout", Profile: "Closing", Shows: "no key; for the browser tests' logout"},
 	{Sub: "heavy", Profile: "Tight", Key: true,
 		Requests: []string{"mock-large", "mock-large"},
 		Shows:    "a nearly full quota bar"},
