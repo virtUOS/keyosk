@@ -129,6 +129,41 @@ func TestProfileEdit(t *testing.T) {
 	check(t, expect.Locator(profileRow(page, "Scratch")).Not().ToContainText("99"))
 }
 
+// A model the gateway no longer serves stays ticked in the dialog. Without it,
+// saving the profile for any other reason would drop the model, and a profile
+// left without one allows every model.
+func TestProfileKeepsUnservedModel(t *testing.T) {
+	t.Parallel()
+	page := loggedIn(t, "admin", adminView)
+	goTo(t, page, "/admin")
+	cancel := page.Locator("#profile-dialog").GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Cancel"})
+	retired := page.Locator("#pf-model-picker .model-option").Filter(playwright.LocatorFilterOptions{
+		Has: page.Locator("input[value='mock-retired']"),
+	})
+
+	rowAction(t, profileRow(page, "Retired model"), "Edit")
+	check(t, expect.Locator(retired.Locator("input")).ToBeChecked())
+	check(t, expect.Locator(retired).ToContainText("no longer served"))
+	click(t, cancel)
+
+	// It belongs to that profile alone.
+	rowAction(t, profileRow(page, "Small only"), "Edit")
+	check(t, expect.Locator(page.Locator("#pf-model-picker input[value='mock-small']")).ToBeChecked())
+	check(t, expect.Locator(retired).ToHaveCount(0))
+	click(t, cancel)
+	click(t, page.Locator("#profile-new"))
+	check(t, expect.Locator(retired).ToHaveCount(0))
+	click(t, cancel)
+
+	rowAction(t, profileRow(page, "Retired model"), "Edit")
+	check(t, page.Locator("#pf-desc").Fill("Saved with another description."))
+	click(t, page.Locator("#profile-submit-btn"))
+	check(t, expect.Locator(page.Locator(".alert").First()).ToContainText("Profile updated"))
+	row := profileRow(page, "Retired model")
+	check(t, expect.Locator(row).ToContainText("Saved with another description."))
+	check(t, expect.Locator(row.Locator("td[data-label='Models']")).ToHaveText("mock-retired"))
+}
+
 // Deleting a profile asks first.
 func TestProfileDelete(t *testing.T) {
 	t.Parallel()

@@ -181,7 +181,7 @@
             </div>
             <div class="form-hint">
               Nothing selected = all models allowed. Only models the gateway
-              actually serves are listed, so a typo cannot produce a key that
+              actually serves can be added, so a typo cannot produce a key that
               works for nothing.
             </div>
             {{else}}
@@ -523,6 +523,9 @@
     "exceeds": {{T .Lang "admin.form.quota.exceeds"}},
     "amount": {{T .Lang "admin.form.quota.amount"}},
     "delete": {{T .Lang "admin.delete"}}
+  },
+  "models": {
+    "unserved": {{T .Lang "admin.form.unserved"}}
   },
   "periods": [
     ["1h", {{T .Lang "period.hourly"}}, 1],

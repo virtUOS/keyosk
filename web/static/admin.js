@@ -235,8 +235,29 @@ function checkQuotaRows() {
   error.hidden = !first;
 }
 
+// unservedModel is a ticked box for a model the profile names and the gateway
+// no longer serves.
+function unservedModel(name) {
+  const option = document.createElement('label');
+  option.className = 'model-option model-unserved';
+  const box = document.createElement('input');
+  box.type = 'checkbox';
+  box.name = 'model';
+  box.value = name;
+  box.checked = true;
+  const text = document.createElement('span');
+  text.textContent = name;
+  const note = document.createElement('small');
+  note.className = 'badge badge-warn';
+  note.textContent = DATA.models.unserved;
+  option.append(box, text, note);
+  return option;
+}
+
 // Models arrive as a comma-separated string; tick the matching boxes, or fall
-// back to the free-text input when the gateway list was unavailable.
+// back to the free-text input when the gateway list was unavailable. A model
+// without a box gets one while the dialog shows this profile. Left out, a save
+// would drop it, and a profile that has lost its last model allows all of them.
 function setSelectedModels(models) {
   const wanted = new Set((models || '').split(',').map(s => s.trim()).filter(Boolean));
   const picker = document.getElementById('pf-model-picker');
@@ -245,9 +266,13 @@ function setSelectedModels(models) {
     if (free) free.value = models || '';
     return;
   }
+  picker.querySelectorAll('.model-unserved').forEach(option => option.remove());
+  const served = new Set();
   picker.querySelectorAll('input[name="model"]').forEach(cb => {
+    served.add(cb.value);
     cb.checked = wanted.has(cb.value);
   });
+  picker.prepend(...[...wanted].filter(m => !served.has(m)).map(unservedModel));
 }
 
 // The default profile cannot be saved as not the default; the server refuses

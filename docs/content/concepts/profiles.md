@@ -42,6 +42,12 @@ Profile fields:
 | TPM limit        | Maximum tokens per minute — burst control, complements the usage limit    |
 | RPM limit        | Maximum requests per minute                                               |
 
+A model that a profile names and the gateway no longer serves stays ticked in
+the form, marked "no longer served", so saving the profile for another reason
+keeps its restriction. Requests to that model fail, and its replacement is
+refused until you tick it too. If you untick the last model, the profile allows
+all models.
+
 ![The profile dialog: name, description, a checkbox for each model the gateway serves, TPM and RPM limits, key validity in days, a daily and a monthly usage limit, and whether it is the default profile](../images/screenshots/profile-form-light.png#only-light){ .screenshot width="576" }
 ![The profile dialog: name, description, a checkbox for each model the gateway serves, TPM and RPM limits, key validity in days, a daily and a monthly usage limit, and whether it is the default profile](../images/screenshots/profile-form-dark.png#only-dark){ .screenshot width="576" }
 
