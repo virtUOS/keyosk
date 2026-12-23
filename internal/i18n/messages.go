@@ -268,6 +268,7 @@ var messages = map[string]map[Lang]string{
 	"admin.form.update":        {DE: "Profil aktualisieren", EN: "Update profile"},
 	"admin.form.models":        {DE: "Erlaubte Modelle", EN: "Allowed models"},
 	"admin.form.models.hint":   {DE: "Leer lassen, um alle Modelle zu erlauben.", EN: "Leave blank to allow all models."},
+	"admin.form.unserved":      {DE: "nicht mehr verfügbar", EN: "no longer served"},
 	"admin.form.tpm":           {DE: "TPM-Limit", EN: "TPM limit"},
 	"admin.form.rpm":           {DE: "RPM-Limit", EN: "RPM limit"},
 	"admin.form.validity":      {DE: "Gültigkeit (Tage)", EN: "Key validity (days)"},

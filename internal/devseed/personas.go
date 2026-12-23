@@ -5,8 +5,8 @@ package devseed
 // pick the persona that is in the state it checks.
 //
 // The browser tests rely on them: a test that changes data uses only the
-// personas and profiles set aside for it (keyflow, logout, Scratch, Unused),
-// and the others stay as seeded. A change here is a change to the tests'
+// personas and profiles set aside for it (keyflow, logout, Scratch, Unused,
+// Retired model), and the others stay as seeded. A change here is a change to the tests'
 // fixtures.
 
 // QuotaWindow is one allowance window of a profile.
@@ -73,6 +73,12 @@ var Profiles = []ProfileSpec{
 	{
 		Name:        "Unused",
 		Description: "No users; deleted by the browser tests.",
+	},
+	{
+		// The dev gateway has no mock-retired, as if it had been taken off.
+		Name:        "Retired model",
+		Description: "Names a model the gateway no longer serves.",
+		Models:      []string{"mock-retired"},
 	},
 }
 
