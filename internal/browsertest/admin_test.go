@@ -152,6 +152,32 @@ func TestProfileDelete(t *testing.T) {
 	}
 }
 
+// Deleting a profile with users asks where to move them, in one step.
+func TestProfileDeleteMovesUsers(t *testing.T) {
+	t.Parallel()
+	page := loggedIn(t, "admin", adminView)
+	goTo(t, page, "/admin")
+	rowAction(t, profileRow(page, "Closing"), "Delete")
+	dialog := page.Locator("dialog[open]")
+	check(t, expect.Locator(dialog).ToContainText("Assigned users: 1"))
+	target := dialog.Locator("select[name='move_to']")
+	remove := dialog.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Move and delete"})
+
+	// Nothing is preselected, and the browser holds the form back until the
+	// admin has chosen.
+	click(t, remove)
+	check(t, expect.Locator(dialog).ToBeVisible())
+	check(t, expect.Locator(target).ToHaveValue(""))
+
+	_, err := target.SelectOption(playwright.SelectOptionValues{Labels: &[]string{"Short keys"}})
+	check(t, err)
+	click(t, remove)
+	check(t, expect.Locator(page.Locator(".alert").First()).ToContainText("Profile deleted, 1 user(s) moved to Short keys"))
+	check(t, expect.Locator(profileRow(page, "Closing")).ToHaveCount(0))
+	goTo(t, page, "/admin#users")
+	check(t, expect.Locator(userRow(page, "logout").Locator("td[data-label='Profile']")).ToContainText("Short keys"))
+}
+
 // Revoking a key asks first, and a declined question sends nothing.
 func TestRevokeKeyAsksFirst(t *testing.T) {
 	t.Parallel()

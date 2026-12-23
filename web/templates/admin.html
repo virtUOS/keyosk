@@ -61,6 +61,9 @@
   </div>
   {{end}}
 
+  {{$defaultName := ""}}
+  {{range .Profiles}}{{if .IsDefault}}{{$defaultName = .Name}}{{end}}{{end}}
+
   <div class="card">
     <div class="tabs">
       <button type="button" class="tab-btn active" data-tab="profiles">{{T .Lang "admin.profiles"}}</button>
@@ -136,6 +139,8 @@
                   <button type="button" class="menu-danger" disabled>
                     {{T $.Lang "admin.delete"}}<span class="row-menu-note">{{T $.Lang "admin.delete.default"}}</span>
                   </button>
+                  {{else if index $.AssignedUsers .ID}}
+                  <button type="button" class="menu-danger" data-dialog="profile-delete-{{.ID}}">{{T $.Lang "admin.delete"}}</button>
                   {{else}}
                   <form method="POST" action="/admin/profiles/{{.ID}}/delete"
                         data-confirm="Delete profile {{.Name}}?">
@@ -152,6 +157,34 @@
           </tbody>
         </table>
       </div>
+
+      {{/* Deleting a profile that has users asks where to move them, which is
+           the confirmation as well. Nothing is preselected: a click too many
+           would otherwise move everyone to a profile nobody chose. */}}
+      {{range $p := .Profiles}}{{if not .IsDefault}}{{with index $.AssignedUsers .ID}}
+      <dialog id="profile-delete-{{$p.ID}}" class="dialog" aria-labelledby="profile-delete-{{$p.ID}}-title">
+        <h3 id="profile-delete-{{$p.ID}}-title">{{T $.Lang "admin.delete.title"}}</h3>
+        <p class="dialog-sub">{{$p.Name}}</p>
+        <form method="POST" action="/admin/profiles/{{$p.ID}}/delete">
+          <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+          <div class="form-group">
+            <label for="profile-delete-{{$p.ID}}-to">{{printf (T $.Lang "admin.delete.assigned") .}}</label>
+            <select id="profile-delete-{{$p.ID}}-to" name="move_to" required>
+              <option value="" selected disabled>{{T $.Lang "admin.delete.choose"}}</option>
+              <option value="0">{{T $.Lang "admin.default.follow"}}{{with $defaultName}} {{printf (T $.Lang "admin.default.current") .}}{{end}}</option>
+              {{range $.Profiles}}{{if ne .ID $p.ID}}
+              <option value="{{.ID}}">{{.Name}}</option>
+              {{end}}{{end}}
+            </select>
+            <div class="form-hint">{{T $.Lang "admin.delete.hint"}}</div>
+          </div>
+          <div class="btn-row">
+            <button type="submit" class="btn btn-danger">{{T $.Lang "admin.delete.move"}}</button>
+            <button type="button" class="btn btn-secondary" data-close-dialog>{{T $.Lang "admin.cancel"}}</button>
+          </div>
+        </form>
+      </dialog>
+      {{end}}{{end}}{{end}}
 
       {{/* One dialog for creating and editing: "New profile" opens it empty,
            a row's Edit button fills it with that profile. */}}
@@ -258,8 +291,6 @@
                  profile is the default, now and after it changes. That is
                  not the same as being pinned to the profile that is the
                  default today, so the two are labelled apart. */}}
-            {{$defaultName := ""}}
-            {{range .Profiles}}{{if .IsDefault}}{{$defaultName = .Name}}{{end}}{{end}}
             {{range .Users}}
             {{$after := .AfterExpiryID}}
             <tr>

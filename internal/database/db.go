@@ -214,6 +214,10 @@ func (e *ProfileInUseError) Error() string {
 	return fmt.Sprintf("profile is assigned to %d user(s)", e.Users)
 }
 
+// ErrMoveTarget is returned for deleting a profile and moving its users to one
+// that does not exist, or to the profile that is being deleted.
+var ErrMoveTarget = errors.New("the profile to move users to does not exist")
+
 // ListProfiles returns every profile with its quota windows.
 //
 // The relation is loaded here, not left to the caller: the admin table and the
@@ -478,21 +482,12 @@ func sameLimit(a, b *int64) bool {
 
 // DeleteProfile removes a profile and the quota windows belonging to it. It
 // refuses to remove the default profile with ErrDefaultProfile, and one that
-// users are assigned to with a *ProfileInUseError.
-//
-// Open enables foreign keys, so ON DELETE CASCADE would remove the windows on
-// its own. They are still deleted explicitly so that a handle opened without
-// the pragma, as the tests do, does not leave orphaned rows behind for a
-// reused profile id to inherit.
+// users are assigned to with a *ProfileInUseError; DeleteProfileAndMoveUsers
+// removes that one.
 func (s *Store) DeleteProfile(ctx context.Context, id int64) error {
 	return s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
-		isDefault, err := tx.NewSelect().Model((*Profile)(nil)).
-			Where("id = ? AND is_default <> 0", id).Exists(ctx)
-		if err != nil {
-			return fmt.Errorf("read profile: %w", err)
-		}
-		if isDefault {
-			return ErrDefaultProfile
+		if err := refuseDefaultProfile(ctx, tx, id); err != nil {
+			return err
 		}
 		assigned, err := tx.NewSelect().Model((*User)(nil)).
 			Where("profile_id = ?", id).Count(ctx)
@@ -502,22 +497,122 @@ func (s *Store) DeleteProfile(ctx context.Context, id int64) error {
 		if assigned > 0 {
 			return &ProfileInUseError{Users: int(assigned)}
 		}
-
-		if _, err := tx.NewDelete().Model((*ProfileQuota)(nil)).
-			Where("profile_id = ?", id).Exec(ctx); err != nil {
-			return fmt.Errorf("delete profile quotas: %w", err)
+		// A user due to land on this profile falls back to the default, which
+		// is what an unset destination has always meant.
+		if err := redirectDestinations(ctx, tx, id, nil); err != nil {
+			return err
 		}
-		// A user due to land on this profile would otherwise keep a dangling
-		// reference. They fall back to the default, which is what an unset
-		// destination has always meant. The deadline itself stays.
-		if _, err := tx.NewUpdate().Model((*User)(nil)).
-			Set("profile_after_expiry = NULL").
-			Where("profile_after_expiry = ?", id).Exec(ctx); err != nil {
-			return fmt.Errorf("clear pending profile destinations: %w", err)
-		}
-		_, err = tx.NewDelete().Model((*Profile)(nil)).Where("id = ?", id).Exec(ctx)
-		return err
+		return deleteProfileRows(ctx, tx, id)
 	})
+}
+
+// DeleteProfileAndMoveUsers removes a profile like DeleteProfile, after moving
+// the users assigned to it to another one. A nil target leaves them without a
+// profile of their own, following the default. It returns the moved users with
+// their new assignment.
+//
+// Only the profile changes: a deadline stays, and so does what follows it.
+// The exception is a deadline that would take the user to the profile they
+// have just been moved to. It has nothing left to do and is dropped, or their
+// account page would announce a change that is none.
+//
+// It refuses the default profile with ErrDefaultProfile and a target that is
+// missing or the profile itself with ErrMoveTarget. One transaction, so a
+// failure leaves nobody moved.
+func (s *Store) DeleteProfileAndMoveUsers(ctx context.Context, id int64, to *int64) ([]User, error) {
+	var moved []User
+	err := s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+		if err := refuseDefaultProfile(ctx, tx, id); err != nil {
+			return err
+		}
+		if to != nil {
+			ok, err := tx.NewSelect().Model((*Profile)(nil)).
+				Where("id = ? AND id <> ?", *to, id).Exists(ctx)
+			if err != nil {
+				return fmt.Errorf("read target profile: %w", err)
+			}
+			if !ok {
+				return ErrMoveTarget
+			}
+		}
+
+		// Whoever was due to land on this profile lands on the target too.
+		if err := redirectDestinations(ctx, tx, id, to); err != nil {
+			return err
+		}
+		idle := tx.NewUpdate().Model((*User)(nil)).
+			Set("profile_expires_at = NULL").
+			Set("profile_after_expiry = NULL").
+			Where("profile_id = ? AND revoke_key_at_expiry = ?", id, false)
+		if to == nil {
+			idle = idle.Where("profile_after_expiry IS NULL")
+		} else {
+			idle = idle.Where("profile_after_expiry = ?", *to)
+		}
+		if _, err := idle.Exec(ctx); err != nil {
+			return fmt.Errorf("drop deadlines without effect: %w", err)
+		}
+
+		if err := tx.NewSelect().Model(&moved).
+			Where("profile_id = ?", id).OrderExpr("id ASC").Scan(ctx); err != nil {
+			return fmt.Errorf("read assigned users: %w", err)
+		}
+		now := time.Now()
+		if _, err := tx.NewUpdate().Model((*User)(nil)).
+			Set("profile_id = ?", to).
+			Set("updated_at = ?", now).
+			Where("profile_id = ?", id).Exec(ctx); err != nil {
+			return fmt.Errorf("move assigned users: %w", err)
+		}
+		for i := range moved {
+			moved[i].ProfileID, moved[i].UpdatedAt = to, now
+		}
+		return deleteProfileRows(ctx, tx, id)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return moved, nil
+}
+
+// refuseDefaultProfile returns ErrDefaultProfile when id is the default.
+func refuseDefaultProfile(ctx context.Context, tx bun.Tx, id int64) error {
+	isDefault, err := tx.NewSelect().Model((*Profile)(nil)).
+		Where("id = ? AND is_default <> 0", id).Exists(ctx)
+	if err != nil {
+		return fmt.Errorf("read profile: %w", err)
+	}
+	if isDefault {
+		return ErrDefaultProfile
+	}
+	return nil
+}
+
+// redirectDestinations points users due to land on a profile at another one,
+// or at the default for nil. Without it they would keep a dangling reference
+// once the profile is deleted. The deadline itself stays.
+func redirectDestinations(ctx context.Context, tx bun.Tx, from int64, to *int64) error {
+	if _, err := tx.NewUpdate().Model((*User)(nil)).
+		Set("profile_after_expiry = ?", to).
+		Where("profile_after_expiry = ?", from).Exec(ctx); err != nil {
+		return fmt.Errorf("redirect pending profile destinations: %w", err)
+	}
+	return nil
+}
+
+// deleteProfileRows removes a profile nobody is assigned to, and its windows.
+//
+// Open enables foreign keys, so ON DELETE CASCADE would remove the windows on
+// its own. They are still deleted explicitly so that a handle opened without
+// the pragma, as the tests do, does not leave orphaned rows behind for a
+// reused profile id to inherit.
+func deleteProfileRows(ctx context.Context, tx bun.Tx, id int64) error {
+	if _, err := tx.NewDelete().Model((*ProfileQuota)(nil)).
+		Where("profile_id = ?", id).Exec(ctx); err != nil {
+		return fmt.Errorf("delete profile quotas: %w", err)
+	}
+	_, err := tx.NewDelete().Model((*Profile)(nil)).Where("id = ?", id).Exec(ctx)
+	return err
 }
 
 // --- Users ---
